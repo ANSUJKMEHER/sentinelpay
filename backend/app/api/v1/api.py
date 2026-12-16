@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     disputes,
     health,
     policy,
+    security,
     transactions,
 )
 
@@ -18,3 +19,4 @@ api_router.include_router(disputes.router, prefix="/disputes", tags=["Disputes"]
 api_router.include_router(approvals.router, prefix="/approvals", tags=["Human Approvals"])
 api_router.include_router(audit.router, prefix="/audit", tags=["Audit & Ledger"])
 api_router.include_router(policy.router, prefix="/policy", tags=["Deterministic Policy"])
+api_router.include_router(security.router, prefix="/security", tags=["Security Guards"])

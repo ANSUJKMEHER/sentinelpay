@@ -10,6 +10,7 @@ from app.core.config import settings
 logger = logging.getLogger("sentinelpay.agents.checkpoint")
 
 _global_checkpoint_conn: Optional[aiosqlite.Connection] = None
+_global_pg_pool: Optional[object] = None
 _global_checkpointer: Optional[BaseCheckpointSaver] = None
 
 
@@ -44,6 +45,29 @@ async def create_sqlite_checkpointer(db_path: Optional[str] = None) -> AsyncSqli
     return saver
 
 
+async def _create_postgres_checkpointer(db_uri: str):
+    """
+    Creates an AsyncPostgresSaver backed by an AsyncConnectionPool.
+    Returns (saver, pool).
+    """
+    from psycopg.rows import dict_row
+    from psycopg_pool import AsyncConnectionPool
+    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+    pg_conn_str = db_uri.replace("postgresql+asyncpg://", "postgresql://")
+    pool = AsyncConnectionPool(
+        conninfo=pg_conn_str,
+        max_size=10,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        open=False,
+    )
+    await pool.open()
+    saver = AsyncPostgresSaver(pool)
+    await saver.setup()
+    logger.info("Initialized persistent AsyncPostgresSaver for PostgreSQL environment.")
+    return saver, pool
+
+
 async def get_checkpointer(db_uri: Optional[str] = None) -> BaseCheckpointSaver:
     """
     Factory function returning the appropriate official LangGraph checkpoint saver:
@@ -53,18 +77,12 @@ async def get_checkpointer(db_uri: Optional[str] = None) -> BaseCheckpointSaver:
     uri = db_uri or settings.DATABASE_URL
     if uri.startswith("postgresql") or uri.startswith("postgres"):
         try:
-            from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-            # Extract psycopg-compatible connection string
-            pg_conn_str = uri.replace("postgresql+asyncpg://", "postgresql://")
-            # Note: In staging/production (Linux/Docker), AsyncPostgresSaver connects via psycopg pool
-            logger.info("Initializing persistent AsyncPostgresSaver for PostgreSQL staging environment...")
-            # For standalone instance creation:
-            # AsyncPostgresSaver.from_conn_string is an async context manager in langgraph-checkpoint-postgres
-            # Return checkpointer
-        except (ImportError, Exception) as exc:
+            saver, _ = await _create_postgres_checkpointer(uri)
+            return saver
+        except Exception as exc:
             logger.warning(
                 f"AsyncPostgresSaver could not be initialized ({exc}). "
-                "Falling back to persistent AsyncSqliteSaver for local/Windows environment."
+                "Falling back to persistent AsyncSqliteSaver."
             )
             return await create_sqlite_checkpointer()
 
@@ -74,9 +92,25 @@ async def get_checkpointer(db_uri: Optional[str] = None) -> BaseCheckpointSaver:
 async def init_global_checkpointer(db_path: Optional[str] = None) -> BaseCheckpointSaver:
     """
     Initializes the application-wide singleton checkpointer during FastAPI lifespan startup.
+    Uses AsyncPostgresSaver when DATABASE_URL targets PostgreSQL (unless db_path is explicitly requested),
+    falling back to AsyncSqliteSaver if PostgreSQL checkpointer setup fails.
     """
-    global _global_checkpoint_conn, _global_checkpointer
+    global _global_checkpoint_conn, _global_pg_pool, _global_checkpointer
     if _global_checkpointer is None:
+        if db_path is None and (
+            settings.DATABASE_URL.startswith("postgresql")
+            or settings.DATABASE_URL.startswith("postgres")
+        ):
+            try:
+                saver, pool = await _create_postgres_checkpointer(settings.DATABASE_URL)
+                _global_pg_pool = pool
+                _global_checkpointer = saver
+                return _global_checkpointer
+            except Exception as exc:
+                logger.warning(
+                    f"AsyncPostgresSaver initialization failed ({exc}); falling back to AsyncSqliteSaver."
+                )
+
         target_path = db_path or settings.CHECKPOINT_DB_PATH
         dir_name = os.path.dirname(target_path)
         if dir_name and not os.path.exists(dir_name):
@@ -94,9 +128,17 @@ async def init_global_checkpointer(db_path: Optional[str] = None) -> BaseCheckpo
 
 async def close_global_checkpointer() -> None:
     """
-    Gracefully closes the global checkpointer connection during FastAPI lifespan shutdown.
+    Gracefully closes the global checkpointer connection/pool during FastAPI lifespan shutdown.
     """
-    global _global_checkpoint_conn, _global_checkpointer
+    global _global_checkpoint_conn, _global_pg_pool, _global_checkpointer
+    if _global_pg_pool is not None:
+        try:
+            await _global_pg_pool.close()
+            logger.info("Global PostgreSQL checkpointer pool closed safely.")
+        except Exception as e:
+            logger.error(f"Error closing PostgreSQL checkpointer pool: {e}")
+        finally:
+            _global_pg_pool = None
     if _global_checkpoint_conn is not None:
         try:
             await _global_checkpoint_conn.close()
@@ -105,4 +147,4 @@ async def close_global_checkpointer() -> None:
             logger.error(f"Error closing persistent checkpointer connection: {e}")
         finally:
             _global_checkpoint_conn = None
-            _global_checkpointer = None
+    _global_checkpointer = None

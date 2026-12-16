@@ -215,7 +215,7 @@ Avg Evaluation Latency:    0.23 ms/case
 
 ## 9. Testing Suite
 
-The Pytest suite includes **37 tests** spanning unit, integration, and adversarial suites:
+The Pytest suite includes **90+ tests** spanning unit, integration, multi-process recovery, and adversarial suites across 18 test modules:
 
 ```bash
 cd backend
@@ -322,8 +322,8 @@ docker-compose up --build
 ## 12. Known Limitations & Future Roadmap
 
 1. **Synthetic Data Sandbox**: SentinelPay operates exclusively on synthetic transaction data and sandbox payment ledgers; real production payment processor webhooks (e.g., Stripe / Razorpay) require live API secrets.
-2. **LLM Model Pluggability**: Currently, the agent nodes use structured deterministic heuristic inference and Pydantic schemas. In production environments, agent nodes integrate with Gemini 1.5 Pro / GPT-4o via LangGraph's tool-calling bindings.
-3. **Distributed Checkpointing**: Current local testing uses in-memory / SQLite checkpointers; production deployment uses the Redis / PostgreSQL async checkpointer.
+2. **LLM Model Pluggability**: Agent policy advisory nodes support any OpenAI-compatible API via `OpenAICompatibleLLMProvider` (with delimiter-isolated prompts, retries, and configurable fallback) and default to deterministic `MockLLMProvider` for offline development and CI.
+3. **Distributed Checkpointing**: Uses `AsyncPostgresSaver` when `DATABASE_URL` targets PostgreSQL (with `AsyncSqliteSaver` for local development and fallback).
 
 ---
 

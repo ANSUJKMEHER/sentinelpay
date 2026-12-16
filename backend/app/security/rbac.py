@@ -38,6 +38,7 @@ class RBACManager:
             "agent:execute",
             "transaction:read:all",
             "approval:request",
+            "audit:read",
         },
         UserRole.RISK_LEAD: {
             "dispute:read:all",

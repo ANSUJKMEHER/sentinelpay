@@ -1,7 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
-  darkMode: 'class',
   theme: {
     extend: {
       fontFamily: {
@@ -10,24 +9,24 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
-        canvas: '#08090a',
-        base: '#0c0d10',
+        canvas: '#f8fafc',
+        base: '#ffffff',
         surface: {
-          DEFAULT: '#111317',
-          hover: '#16191f',
-          active: '#1c2027',
+          DEFAULT: '#f1f5f9',
+          hover: '#e2e8f0',
+          active: '#cbd5e1',
         },
         border: {
-          subtle: 'rgba(255, 255, 255, 0.05)',
-          medium: 'rgba(255, 255, 255, 0.08)',
-          active: 'rgba(255, 255, 255, 0.14)',
+          subtle: 'rgba(15, 23, 42, 0.08)',
+          medium: 'rgba(15, 23, 42, 0.14)',
+          active: 'rgba(15, 23, 42, 0.22)',
         },
         subtle: {
-          emerald: '#3fb950',
-          amber: '#d29922',
-          rose: '#f85149',
-          indigo: '#5e6ad2',
-          slate: '#8a8f98',
+          emerald: '#059669',
+          amber: '#d97706',
+          rose: '#e11d48',
+          indigo: '#4f46e5',
+          slate: '#475569',
         },
       },
       letterSpacing: {

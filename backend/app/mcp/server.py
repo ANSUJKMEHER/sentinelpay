@@ -248,6 +248,12 @@ class FinancialMCPServer:
         cls, session: AsyncSession, caller: MCPCallerIdentity, args: Dict[str, Any]
     ) -> RetrieveDisputeEvidenceOutput:
         inp = RetrieveDisputeEvidenceInput(**args)
+        disp_query = select(Dispute).where(Dispute.id == inp.dispute_id)
+        disp = (await session.execute(disp_query)).scalar_one_or_none()
+        if disp and caller.actor_role == UserRole.MERCHANT_ANALYST.value:
+            if caller.merchant_id and disp.merchant_id != caller.merchant_id:
+                raise MCPExecutionError("Tenant Isolation: Cannot access evidence of another merchant", code=-32003)
+
         query = select(Evidence).where(Evidence.dispute_id == inp.dispute_id)
         result = await session.execute(query)
         evidence_list = result.scalars().all()
@@ -283,6 +289,10 @@ class FinancialMCPServer:
         tx = tx_res.scalar_one_or_none()
         if not tx:
             raise MCPExecutionError(f"Transaction '{inp.transaction_id}' not found", code=-32004)
+
+        if caller.actor_role == UserRole.MERCHANT_ANALYST.value:
+            if caller.merchant_id and tx.merchant_id != caller.merchant_id:
+                raise MCPExecutionError("Tenant Isolation: Cannot check eligibility for another merchant's transaction", code=-32003)
 
         remaining = round(max(0.0, tx.amount - tx.refunded_amount), 2)
         requested = round(inp.requested_refund_amount, 2)
@@ -473,6 +483,20 @@ class FinancialMCPServer:
         if caller.actor_role == UserRole.MERCHANT_ANALYST.value:
             raise MCPExecutionError("Merchant analysts cannot finalize dispute resolutions", code=-32003)
 
+        allowed_resolutions = {"REFUND_ISSUED", "DISPUTE_REJECTED", "PROVISIONAL_CREDIT", "ESCALATED_TO_HUMAN"}
+        if inp.resolution not in allowed_resolutions:
+            raise MCPExecutionError(f"Invalid resolution '{inp.resolution}'. Must be one of {sorted(allowed_resolutions)}", code=-32602)
+
+        if inp.resolution in ("REFUND_ISSUED", "PROVISIONAL_CREDIT"):
+            if not inp.policy_token:
+                raise MCPExecutionError("Policy Token required for financial resolution", code=-32001)
+            try:
+                token_payload = verify_policy_execution_token(inp.policy_token)
+            except Exception as e:
+                raise MCPExecutionError(f"Policy Token Verification Failed: {str(e)}", code=-32001)
+            if token_payload.get("sub") != inp.dispute_id:
+                raise MCPExecutionError("Token dispute_id mismatch", code=-32002)
+
         disp.final_resolution = inp.resolution
         disp.policy_reason = inp.reason
         if inp.resolution == "DISPUTE_REJECTED":
@@ -482,9 +506,12 @@ class FinancialMCPServer:
             disp.status = "PENDING_HUMAN_APPROVAL"
             disp.current_stage = "APPROVAL_QUEUE"
             disp.human_required = True
+        elif inp.resolution in ("REFUND_ISSUED", "PROVISIONAL_CREDIT"):
+            disp.status = "RESOLVED_REFUNDED"
+            disp.current_stage = "COMPLETED"
 
         await session.commit()
-        return DisputeResolutionOutput(
+        return SubmitDisputeResolutionOutput(
             dispute_id=disp.id,
             status=disp.status,
             resolution=disp.final_resolution or inp.resolution,
@@ -497,11 +524,14 @@ class FinancialMCPServer:
     async def get_audit_history(
         cls, session: AsyncSession, caller: MCPCallerIdentity, args: Dict[str, Any]
     ) -> GetAuditHistoryOutput:
+        if caller.actor_role == UserRole.MERCHANT_ANALYST.value:
+            raise MCPExecutionError("Tenant Isolation: Merchant analysts cannot query global audit ledger", code=-32003)
+
         inp = GetAuditHistoryInput(**args)
         query = select(AuditLog)
         if inp.trace_id:
             query = query.where(AuditLog.trace_id == inp.trace_id)
-        query = query.order_by(AuditLog.created_at.desc()).limit(inp.limit)
+        query = query.order_by(AuditLog.sequence_id.desc()).limit(inp.limit)
 
         result = await session.execute(query)
         logs = result.scalars().all()
@@ -521,7 +551,7 @@ class FinancialMCPServer:
             )
             for log in logs
         ]
-        return AuditHistoryOutput(logs=items, chain_tampered=not is_valid, tamper_details=tamper_msg)
+        return GetAuditHistoryOutput(logs=items, chain_tampered=not is_valid, tamper_details=tamper_msg)
 
     # Dispatcher with automatic audit interception
     @classmethod

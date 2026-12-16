@@ -199,3 +199,84 @@ async def test_mcp_session_rollback_on_execution_failure(agent_caller):
         is_valid, err = await AuditService.verify_chain(session)
         assert is_valid is True, f"Audit chain error after rollback: {err}"
 
+
+@pytest.mark.asyncio
+async def test_mcp_submit_dispute_resolution_and_get_audit_history(agent_caller, merchant_caller):
+    """
+    Regression test for submit_dispute_resolution and get_audit_history output schemas
+    and tenant isolation enforcement.
+    """
+    import uuid
+    from app.db.models import Dispute
+
+    dispute_id = f"disp_res_{uuid.uuid4().hex[:8]}"
+    async with AsyncSessionLocal() as session:
+        disp = Dispute(
+            id=dispute_id,
+            transaction_id="txn_1001",
+            merchant_id="mch_quickbite_02",
+            dispute_type="goods_not_received",
+            disputed_amount=250.0,
+            status="POLICY_REJECTED",
+            current_stage="RESOLUTION",
+        )
+        session.add(disp)
+        await session.commit()
+
+        # 1. submit_dispute_resolution must succeed and update DB row
+        res = await FinancialMCPServer.call_tool(
+            session=session,
+            tool_name="submit_dispute_resolution",
+            arguments={
+                "dispute_id": dispute_id,
+                "resolution": "DISPUTE_REJECTED",
+                "reason": "Outside policy window",
+            },
+            caller=agent_caller,
+        )
+        assert res["isError"] is False
+        res_data = json.loads(res["content"][0]["text"])
+        assert res_data["status"] == "RESOLVED_REJECTED"
+        assert res_data["resolution"] == "DISPUTE_REJECTED"
+
+        # 2. get_audit_history must succeed for internal agent/ops caller
+        audit_res = await FinancialMCPServer.call_tool(
+            session=session,
+            tool_name="get_audit_history",
+            arguments={"limit": 10},
+            caller=agent_caller,
+        )
+        assert audit_res["isError"] is False
+        audit_data = json.loads(audit_res["content"][0]["text"])
+        assert audit_data["chain_tampered"] is False
+        assert len(audit_data["logs"]) >= 1
+
+        # 3. Tenant isolation on get_audit_history, calculate_refund_eligibility, retrieve_dispute_evidence
+        blocked_audit = await FinancialMCPServer.call_tool(
+            session=session,
+            tool_name="get_audit_history",
+            arguments={"limit": 5},
+            caller=merchant_caller,
+        )
+        assert blocked_audit["isError"] is True
+        assert "Tenant Isolation" in json.loads(blocked_audit["content"][0]["text"])["error"]
+
+        blocked_elig = await FinancialMCPServer.call_tool(
+            session=session,
+            tool_name="calculate_refund_eligibility",
+            arguments={"transaction_id": "txn_1001", "requested_refund_amount": 50.0},
+            caller=merchant_caller,
+        )
+        assert blocked_elig["isError"] is True
+        assert "Tenant Isolation" in json.loads(blocked_elig["content"][0]["text"])["error"]
+
+        blocked_ev = await FinancialMCPServer.call_tool(
+            session=session,
+            tool_name="retrieve_dispute_evidence",
+            arguments={"dispute_id": dispute_id},
+            caller=merchant_caller,
+        )
+        assert blocked_ev["isError"] is True
+        assert "Tenant Isolation" in json.loads(blocked_ev["content"][0]["text"])["error"]
+
+

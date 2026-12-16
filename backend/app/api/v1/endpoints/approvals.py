@@ -38,7 +38,14 @@ async def list_pending_approvals(
     actor: AuthenticatedActor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ):
-    query = select(ApprovalRequest).where(ApprovalRequest.status == "PENDING").order_by(ApprovalRequest.created_at.desc())
+    query = select(ApprovalRequest).where(ApprovalRequest.status == "PENDING")
+    if actor.role == UserRole.MERCHANT_ANALYST:
+        if not actor.merchant_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Merchant identity missing")
+        query = query.join(Dispute, ApprovalRequest.dispute_id == Dispute.id).where(
+            Dispute.merchant_id == actor.merchant_id
+        )
+    query = query.order_by(ApprovalRequest.created_at.desc())
     result = await session.execute(query)
     approvals = result.scalars().all()
 
@@ -109,7 +116,15 @@ async def resolve_approval(
         }
         final_state = await dispute_orchestrator.ainvoke(resume_payload, config=config)
 
-        # 3. Update DB records
+        exec_result = final_state.get("execution_result") or {}
+        if final_state.get("status") == "FAILED" or not exec_result.get("success"):
+            err_detail = "; ".join(final_state.get("errors", [])) or "Financial execution failed in MCP gateway"
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Approval execution failed: {err_detail}",
+            )
+
+        # 3. Update DB records only after verified MCP execution
         appr.status = "APPROVED"
         appr.approved_by = f"{actor.role.value}:{actor.user_id}"
         appr.review_notes = req.review_notes

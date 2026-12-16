@@ -146,6 +146,35 @@ export const api = {
   // Policy
   async getPolicyRules(): Promise<PolicyRule[]> {
     const res = await fetch(`${API_BASE}/policy/rules`, { headers: getHeaders() });
+    if (!res.ok) throw new Error((await res.json()).detail || 'Failed to fetch policy rules');
+    return res.json();
+  },
+
+  // Security Guards
+  async scanPromptInjection(text: string, isUntrustedEvidence: boolean = false): Promise<{
+    is_safe: boolean;
+    threat_detected: boolean;
+    threat_type?: string | null;
+    confidence: number;
+    sanitized_text: string;
+    warnings: string[];
+  }> {
+    const res = await fetch(`${API_BASE}/security/scan-injection`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ text, is_untrusted_evidence: isUntrustedEvidence }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || 'Security scan failed');
+    return res.json();
+  },
+
+  async scrubPii(text: string): Promise<{ original_length: number; scrubbed_text: string }> {
+    const res = await fetch(`${API_BASE}/security/scrub-pii`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || 'PII scrub failed');
     return res.json();
   },
 };

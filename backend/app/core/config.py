@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     # Deterministic Policy Thresholds
     POLICY_MAX_AUTO_REFUND_AMOUNT: float = 10000.0  # ₹10,000 threshold for automated refund
     POLICY_MAX_DISPUTE_WINDOW_DAYS: int = 60  # 60 days standard regulatory dispute window
-    POLICY_MERCHANT_DISPUTE_RATIO_ALERT: float = 0.01  # 1% dispute ratio triggers review
+    POLICY_MERCHANT_DISPUTE_RATIO_ALERT: float = 0.015  # 1.5% dispute ratio triggers review
     POLICY_CUSTOMER_CHARGEBACK_LIMIT: int = 3  # Max chargebacks per customer before mandatory escalation
     AGENT_MAX_ITERATIONS: int = 6  # Bounded execution guard against infinite loops
 

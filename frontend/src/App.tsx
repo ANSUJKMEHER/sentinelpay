@@ -36,7 +36,8 @@ export function App() {
 
   const loadData = async () => {
     try {
-      const [statsRes, txRes, dispRes, apprRes, auditRes, rulesRes] = await Promise.all([
+      const [healthRes, statsRes, txRes, dispRes, apprRes, auditRes, rulesRes] = await Promise.all([
+        api.getHealth().catch(() => null),
         api.getStats().catch(() => null),
         api.getTransactions().catch(() => []),
         api.getDisputes().catch(() => []),
@@ -45,6 +46,7 @@ export function App() {
         api.getPolicyRules().catch(() => []),
       ]);
 
+      setSystemHealthy(healthRes?.status === 'HEALTHY');
       if (statsRes) setStats(statsRes);
       setTransactions(txRes);
       setDisputes(dispRes);
@@ -56,15 +58,21 @@ export function App() {
       setPolicyRules(rulesRes);
     } catch (err) {
       console.error('Failed to load SentinelPay state:', err);
+      setSystemHealthy(false);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    api.login('ops_analyst').then(() => {
-      loadData();
-    });
+    api
+      .login('ops_analyst')
+      .then(() => loadData())
+      .catch((err) => {
+        console.error('Initial login failed:', err);
+        setSystemHealthy(false);
+        setLoading(false);
+      });
   }, []);
 
   const handlePersonaChange = async (username: string) => {
@@ -134,8 +142,8 @@ export function App() {
   const pendingApprovalsCount = approvals.filter((a) => a.status === 'PENDING').length;
 
   return (
-    <div className="min-h-screen bg-[#07080b] flex flex-row font-sans text-gray-100 ambient-mesh relative selection:bg-emerald-500/30 selection:text-emerald-300">
-      {/* 1. Left Vertical Slim Icon Dock (Inspired by Phenomenon Studio Image 1) */}
+    <div className="min-h-screen bg-[#f8fafc] flex flex-row font-sans text-slate-900 relative selection:bg-slate-900 selection:text-white">
+      {/* 1. Left Vertical Slim Icon Dock */}
       <SidebarDock
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -163,8 +171,8 @@ export function App() {
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
           {loading ? (
             <div className="py-28 text-center space-y-3">
-              <div className="w-10 h-10 border-2 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin mx-auto" />
-              <p className="text-xs font-mono text-gray-400 tracking-wider uppercase">
+              <div className="w-10 h-10 border-2 border-slate-200 border-t-slate-800 rounded-full animate-spin mx-auto" />
+              <p className="text-xs font-mono text-slate-500 tracking-wider uppercase">
                 Initializing SentinelPay Governed FinTech Node...
               </p>
             </div>
@@ -175,6 +183,7 @@ export function App() {
                   stats={stats}
                   disputes={disputes}
                   transactions={transactions}
+                  isChainIntact={isChainIntact}
                   onNavigate={setActiveTab}
                   onRunQuickDemo={handleRunQuickDemo}
                 />
@@ -220,7 +229,7 @@ export function App() {
         </main>
 
         {/* Minimal Bottom Brand Line */}
-        <footer className="py-4 text-center text-[10px] font-mono text-gray-600 border-t border-white/[0.04]">
+        <footer className="py-4 text-center text-[10px] font-mono text-slate-500 border-t border-slate-200/80 bg-white/60">
           SentinelPay &bull; ISO-20022 Governed Multi-Agent FinTech Architecture &bull; Fail-Closed Boundary &bull; Advisory Lock Integrity
         </footer>
       </div>

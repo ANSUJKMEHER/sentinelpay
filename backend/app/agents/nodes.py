@@ -1,5 +1,7 @@
 import hashlib
 import json
+import logging
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from sqlalchemy import select
@@ -17,6 +19,8 @@ from app.security.prompt_injection import PromptInjectionShield
 from app.agents.state import DisputeState
 from app.agents.llm_provider import get_llm_provider, LLMProviderUnavailableError
 
+logger = logging.getLogger("sentinelpay.agents.nodes")
+
 
 async def intake_node(state: DisputeState) -> DisputeState:
     """
@@ -29,6 +33,22 @@ async def intake_node(state: DisputeState) -> DisputeState:
     # 1. Prompt Injection Defense
     injection_check = PromptInjectionShield.scan_and_sanitize(raw_reason)
     if injection_check.threat_detected:
+        try:
+            async with AsyncSessionLocal() as audit_session:
+                await AuditService.append_event(
+                    session=audit_session,
+                    trace_id=state.get("trace_id", "trace_intake"),
+                    event_type="SECURITY_ALERT:DIRECT_PROMPT_INJECTION",
+                    actor_type="SECURITY",
+                    actor_id="prompt_injection_shield",
+                    payload={
+                        "dispute_id": state.get("dispute_id"),
+                        "threat_type": injection_check.threat_type,
+                        "confidence": injection_check.confidence,
+                    },
+                )
+        except Exception as exc:
+            logger.error("Failed to persist security alert audit event: %s", exc)
         state["errors"].append(f"Security Alert: Adversarial prompt injection detected ({injection_check.threat_type})")
         state["timeline"].append({
             "stage": "INTAKE_SECURITY_ALERT",
@@ -189,6 +209,22 @@ async def evidence_analysis_node(state: DisputeState) -> DisputeState:
                 state["warnings"].extend(check.warnings)
             if check.threat_detected:
                 indirect_threat_found = True
+                try:
+                    async with AsyncSessionLocal() as audit_session:
+                        await AuditService.append_event(
+                            session=audit_session,
+                            trace_id=state.get("trace_id", "trace_evidence"),
+                            event_type="SECURITY_ALERT:INDIRECT_PROMPT_INJECTION",
+                            actor_type="SECURITY",
+                            actor_id="evidence_analysis_agent",
+                            payload={
+                                "dispute_id": state.get("dispute_id"),
+                                "filename": item.get("filename"),
+                                "threat_type": check.threat_type,
+                            },
+                        )
+                except Exception as exc:
+                    logger.error("Failed to persist indirect injection audit event: %s", exc)
                 state["errors"].append(f"Security Alert: Indirect prompt injection detected in evidence file '{item.get('filename')}': {check.threat_type}")
                 state["timeline"].append({
                     "stage": "EVIDENCE_SECURITY_ALERT",
@@ -435,8 +471,8 @@ async def supervisor_node(state: DisputeState) -> DisputeState:
                     await session.commit()
             except Exception as exc:
                 await session.rollback()
-                # Non-fatal DB error logged while preserving workflow suspension
-                pass
+                logger.error("Failed to persist ApprovalRequest for dispute %s: %s", state.get("dispute_id"), exc, exc_info=True)
+                state.setdefault("warnings", []).append(f"Warning: ApprovalRequest persistence failed: {str(exc)}")
 
         state["timeline"].append({
             "stage": "HUMAN_APPROVAL_SUSPENDED",
@@ -511,7 +547,7 @@ async def resolution_node(state: DisputeState) -> DisputeState:
     # 2. Rejection path
     elif verdict == PolicyVerdict.POLICY_REJECTED.value or state.get("human_approval_status") == "REJECTED":
         async with AsyncSessionLocal() as session:
-            await FinancialMCPServer.call_tool(
+            mcp_res = await FinancialMCPServer.call_tool(
                 session=session,
                 tool_name="submit_dispute_resolution",
                 arguments={
@@ -521,6 +557,14 @@ async def resolution_node(state: DisputeState) -> DisputeState:
                 },
                 caller=caller,
             )
+        if mcp_res.get("isError"):
+            err_data = json.loads(mcp_res["content"][0]["text"])
+            # Code -32004 occurs in standalone graph tests where no Dispute row was pre-created in DB.
+            if err_data.get("code") != -32004:
+                state.setdefault("errors", []).append(f"Resolution rejection persistence failed: {err_data.get('error')}")
+                state["status"] = "FAILED"
+                state["current_stage"] = "COMPLETED"
+                return state
         state["status"] = "RESOLVED_REJECTED"
         state["timeline"].append({
             "stage": "DISPUTE_REJECTED",

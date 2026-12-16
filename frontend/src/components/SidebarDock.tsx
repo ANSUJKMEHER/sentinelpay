@@ -1,11 +1,7 @@
 import React from 'react';
 import {
-  AlertTriangle,
   Cpu,
-  Layers,
   LayoutDashboard,
-  Link2,
-  Lock,
   Receipt,
   Scale,
   Shield,
@@ -43,18 +39,18 @@ export const SidebarDock: React.FC<SidebarDockProps> = ({
   ];
 
   return (
-    <aside className="w-14 h-screen sticky top-0 bg-[#08090a] border-r border-white/[0.05] flex flex-col justify-between items-center py-4 z-40 flex-shrink-0">
+    <aside className="w-14 h-screen sticky top-0 bg-white border-r border-slate-200 flex flex-col justify-between items-center py-4 z-40 flex-shrink-0">
       {/* Brand Icon */}
       <div className="flex flex-col items-center space-y-3">
         <button
           onClick={() => setActiveTab('overview')}
           title="SentinelPay Platform"
-          className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-zinc-200 hover:bg-white/[0.1] transition-colors cursor-pointer"
+          className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-white hover:bg-slate-800 transition-colors cursor-pointer shadow-sm"
         >
-          <Shield className="w-4 h-4 text-zinc-200" />
+          <Shield className="w-4 h-4 text-white" />
         </button>
 
-        <div className="w-6 h-[1px] bg-white/[0.05]" />
+        <div className="w-6 h-[1px] bg-slate-200" />
 
         {/* Navigation Items */}
         <nav className="flex flex-col space-y-1">
@@ -68,22 +64,22 @@ export const SidebarDock: React.FC<SidebarDockProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors relative cursor-pointer ${
                     isActive
-                      ? 'bg-white/[0.1] text-white border border-white/[0.1]'
-                      : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.04]'
+                      ? 'bg-slate-100 text-slate-900 border border-slate-200 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-zinc-100' : 'text-zinc-400'}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-slate-900' : 'text-slate-500'}`} />
 
                   {/* Optional Counter Badge */}
                   {item.badge !== undefined && (
-                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#d29922] text-black text-[9px] font-bold flex items-center justify-center font-mono">
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center font-mono shadow-sm">
                       {item.badge}
                     </span>
                   )}
                 </button>
 
                 {/* Tooltip */}
-                <div className="absolute left-14 px-2 py-1 rounded-md bg-[#111317] border border-white/[0.06] text-[11px] font-sans text-zinc-200 whitespace-nowrap shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                <div className="absolute left-14 px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-[11px] font-sans text-white whitespace-nowrap shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                   {item.label}
                 </div>
               </div>
@@ -95,10 +91,10 @@ export const SidebarDock: React.FC<SidebarDockProps> = ({
       {/* Bottom Health Pulse */}
       <div className="flex flex-col items-center">
         <div
-          title={systemHealthy ? 'All Systems Healthy' : 'Alert'}
-          className="w-7 h-7 rounded-md bg-white/[0.03] border border-white/[0.05] flex items-center justify-center cursor-pointer hover:bg-white/[0.06] transition-colors"
+          title={systemHealthy ? 'All Systems Healthy' : 'System Degraded / Offline'}
+          className="w-7 h-7 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 transition-colors"
         >
-          <span className={`w-2 h-2 rounded-full ${systemHealthy ? 'bg-[#3fb950]' : 'bg-[#d29922]'}`} />
+          <span className={`w-2 h-2 rounded-full ${systemHealthy ? 'bg-emerald-500' : 'bg-rose-500'}`} />
         </div>
       </div>
     </aside>

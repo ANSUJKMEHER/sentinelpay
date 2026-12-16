@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  CheckCircle2,
-  ChevronDown,
-  Plus,
-  RefreshCw,
-  Shield,
-  UserCheck,
-} from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 
 interface TopHeaderProps {
   activeTab: string;
@@ -44,57 +37,57 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   ];
 
   return (
-    <header className="border-b border-white/[0.05] bg-[#08090a]/95 sticky top-0 z-30">
+    <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Sleek Navigation Bar */}
         <div className="flex items-center justify-between h-14">
           {/* Left: Minimal Node Tag & Status */}
           <div className="flex items-center space-x-3">
-            <span className="font-mono font-medium text-xs tracking-tight text-white">
+            <span className="font-mono font-semibold text-xs tracking-tight text-slate-900">
               SP-NODE-01
             </span>
-            <span className="text-zinc-600 text-xs">/</span>
-            <div className="flex items-center space-x-1.5 text-[11px] font-mono text-zinc-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>FAIL-CLOSED ACTIVE</span>
+            <span className="text-slate-300 text-xs">/</span>
+            <div className="flex items-center space-x-1.5 text-[11px] font-mono text-slate-600">
+              <span className={`w-1.5 h-1.5 rounded-full ${systemHealthy ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+              <span>{systemHealthy ? 'FAIL-CLOSED ACTIVE' : 'NODE DEGRADED'}</span>
             </div>
-            <span className="text-zinc-700 text-xs hidden md:inline">&bull;</span>
-            <span className="text-[11px] text-zinc-500 hidden md:inline">
-              FastMCP Scoped Settlement
+            <span className="text-slate-300 text-xs hidden md:inline">&bull;</span>
+            <span className="text-[11px] text-slate-500 hidden md:inline">
+              Scoped MCP Financial Gateway
             </span>
           </div>
 
-          {/* Right: Persona & Subtle Action Button */}
+          {/* Right: Persona & Action Button */}
           <div className="flex items-center space-x-2">
             <button
               onClick={onRefresh}
               title="Refresh State"
-              className="p-1.5 rounded-md hover:bg-white/[0.04] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
 
             {/* Persona Switcher */}
-            <div className="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md px-2.5 py-1 text-xs text-zinc-300">
-              <span className="text-zinc-500 text-[11px] mr-1.5">Role:</span>
+            <div className="flex items-center bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1 text-xs text-slate-700">
+              <span className="text-slate-500 text-[11px] mr-1.5">Role:</span>
               <select
-                className="bg-transparent text-zinc-200 text-xs font-medium focus:outline-none cursor-pointer pr-1"
+                className="bg-transparent text-slate-900 text-xs font-medium focus:outline-none cursor-pointer pr-1"
                 value={currentRole}
                 onChange={(e) => onPersonaChange(e.target.value)}
               >
-                <option value="ops_analyst" className="bg-[#0e1013] text-zinc-200">Ops Analyst</option>
-                <option value="risk_lead" className="bg-[#0e1013] text-zinc-200">Risk Lead (Approver)</option>
-                <option value="merchant_apex" className="bg-[#0e1013] text-zinc-200">Merchant Apex</option>
-                <option value="merchant_quickbite" className="bg-[#0e1013] text-zinc-200">Merchant QuickBite</option>
-                <option value="admin" className="bg-[#0e1013] text-zinc-200">FinOps Admin</option>
-                <option value="auditor" className="bg-[#0e1013] text-zinc-200">Auditor</option>
+                <option value="ops_analyst" className="bg-white text-slate-900">Ops Analyst</option>
+                <option value="risk_lead" className="bg-white text-slate-900">Risk Lead (Approver)</option>
+                <option value="merchant_apex" className="bg-white text-slate-900">Merchant Apex</option>
+                <option value="merchant_quickbite" className="bg-white text-slate-900">Merchant QuickBite</option>
+                <option value="admin" className="bg-white text-slate-900">FinOps Admin</option>
+                <option value="auditor" className="bg-white text-slate-900">Auditor</option>
               </select>
             </div>
 
-            {/* Subtle High-End Action Button (Monochrome Linear Style) */}
+            {/* Primary Action Button */}
             <button
               onClick={() => onRunQuickDemo('auto')}
-              className="px-3 py-1 rounded-md bg-white hover:bg-zinc-200 text-black text-xs font-medium transition-colors flex items-center space-x-1.5 cursor-pointer shadow-sm"
+              className="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors flex items-center space-x-1.5 cursor-pointer shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Execute Claim</span>
@@ -102,8 +95,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </div>
         </div>
 
-        {/* Minimal Horizontal Tabs (Subtle Underline Style) */}
-        <nav className="flex items-center space-x-4 overflow-x-auto border-t border-white/[0.04] no-scrollbar">
+        {/* Minimal Horizontal Tabs */}
+        <nav className="flex items-center space-x-5 overflow-x-auto border-t border-slate-100 no-scrollbar">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
 
@@ -111,8 +104,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-2 text-xs font-medium whitespace-nowrap transition-colors flex items-center space-x-1.5 relative cursor-pointer ${
-                  isActive ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                className={`py-2.5 text-xs font-medium whitespace-nowrap transition-colors flex items-center space-x-1.5 relative cursor-pointer ${
+                  isActive ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -120,18 +113,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   <span
                     className={`px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums ${
                       tab.highlight
-                        ? 'bg-amber-500/10 text-amber-400'
+                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
                         : isActive
-                        ? 'bg-white/[0.08] text-zinc-300'
-                        : 'text-zinc-500'
+                        ? 'bg-slate-100 text-slate-700'
+                        : 'text-slate-400'
                     }`}
                   >
                     {tab.count}
                   </span>
                 )}
-                {/* Clean Active Underline Indicator */}
                 {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-white" />
+                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-slate-900 rounded-t" />
                 )}
               </button>
             );

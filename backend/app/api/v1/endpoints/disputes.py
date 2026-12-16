@@ -12,6 +12,7 @@ from app.agents.checkpoint import format_thread_id
 from app.agents.graph import dispute_orchestrator
 from app.agents.state import create_initial_state
 from app.api.deps import get_current_actor
+from app.db.audit_service import AuditService
 from app.db.base import generate_uuid
 from app.db.models import Account, Dispute, Evidence, Transaction
 from app.db.session import get_db
@@ -61,6 +62,15 @@ async def create_dispute(
     actor: AuthenticatedActor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ):
+    if not (
+        RBACManager.has_permission(actor.role, "dispute:create:all")
+        or RBACManager.has_permission(actor.role, "dispute:create:own")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Forbidden: Role '{actor.role.value}' is not authorized to file disputes",
+        )
+
     # 1. Fetch transaction
     tx_q = select(Transaction).where(Transaction.id == req.transaction_id)
     tx = (await session.execute(tx_q)).scalar_one_or_none()
@@ -77,6 +87,19 @@ async def create_dispute(
     # 3. Security Screening: Direct Prompt Injection Check
     injection_res = PromptInjectionShield.scan_and_sanitize(req.claim_reason)
     if injection_res.threat_detected:
+        await AuditService.append_event(
+            session=session,
+            trace_id=f"trace_sec_{uuid.uuid4().hex[:10]}",
+            event_type="SECURITY_ALERT:DIRECT_PROMPT_INJECTION",
+            actor_type="SECURITY",
+            actor_id=actor.user_id,
+            payload={
+                "transaction_id": tx.id,
+                "merchant_id": tx.merchant_id,
+                "threat_type": injection_res.threat_type,
+                "confidence": injection_res.confidence,
+            },
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Security Rejection: Malicious prompt injection pattern detected ({injection_res.threat_type})",
@@ -223,6 +246,12 @@ async def trigger_agent_investigation(
     """
     Triggers the autonomous LangGraph multi-agent investigation workflow for a dispute.
     """
+    if not RBACManager.has_permission(actor.role, "agent:execute"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Forbidden: Role '{actor.role.value}' cannot execute autonomous investigations",
+        )
+
     disp_q = select(Dispute).where(Dispute.id == dispute_id)
     disp = (await session.execute(disp_q)).scalar_one_or_none()
     if not disp:
@@ -261,11 +290,15 @@ async def trigger_agent_investigation(
 
     policy_engine_res = final_state.get("policy_engine_result", {})
     disp.policy_verdict = policy_engine_res.get("overall_verdict")
-    disp.policy_reason = "; ".join(policy_engine_res.get("reasons", []))
+    reasons = policy_engine_res.get("reasons", [])
+    if reasons:
+        disp.policy_reason = "; ".join(reasons)
+    elif final_state.get("errors"):
+        disp.policy_reason = "; ".join(final_state["errors"])
 
     advisory = final_state.get("policy_advisory", {})
     disp.ai_recommendation = advisory.get("recommended_action")
-    disp.ai_confidence = 0.92 if advisory.get("recommended_action") else None
+    disp.ai_confidence = advisory.get("confidence_score")
 
     if final_state.get("execution_result"):
         disp.final_resolution = f"Refund executed via MCP (amount: ₹{disp.disputed_amount:.2f})"
@@ -292,6 +325,15 @@ async def upload_evidence(
     actor: AuthenticatedActor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ):
+    if not (
+        RBACManager.has_permission(actor.role, "evidence:upload:all")
+        or RBACManager.has_permission(actor.role, "evidence:upload:own")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Forbidden: Role '{actor.role.value}' is not authorized to upload evidence",
+        )
+
     disp_q = select(Dispute).where(Dispute.id == dispute_id)
     disp = (await session.execute(disp_q)).scalar_one_or_none()
     if not disp:
@@ -317,6 +359,20 @@ async def upload_evidence(
     )
     session.add(evidence_entry)
     await session.commit()
+
+    if scan_res.threat_detected:
+        await AuditService.append_event(
+            session=session,
+            trace_id=f"trace_ev_{disp.id[:8]}",
+            event_type="SECURITY_ALERT:INDIRECT_PROMPT_INJECTION",
+            actor_type="SECURITY",
+            actor_id=actor.user_id,
+            payload={
+                "dispute_id": disp.id,
+                "evidence_id": evidence_entry.id,
+                "threat_type": scan_res.threat_type,
+            },
+        )
 
     return {
         "evidence_id": evidence_entry.id,
