@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import {
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   RotateCw,
+  Search,
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
@@ -23,6 +27,9 @@ export const AuditLedgerTab: React.FC<AuditLedgerTabProps> = ({
 }) => {
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const handleVerify = async () => {
     setVerifying(true);
@@ -40,9 +47,30 @@ export const AuditLedgerTab: React.FC<AuditLedgerTabProps> = ({
     }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = (key: string, text: string) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1500);
   };
+
+  const formatPayload = (raw: string) => {
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      return raw;
+    }
+  };
+
+  const filteredLogs = logs.filter((log) => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      log.event_type.toLowerCase().includes(q) ||
+      log.trace_id.toLowerCase().includes(q) ||
+      log.actor_id.toLowerCase().includes(q) ||
+      log.event_payload.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6 py-6 pb-28">
@@ -62,7 +90,17 @@ export const AuditLedgerTab: React.FC<AuditLedgerTabProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Filter event, trace, actor..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 w-52 font-sans shadow-sm"
+            />
+          </div>
           <button
             onClick={handleVerify}
             disabled={verifying}
@@ -107,74 +145,116 @@ export const AuditLedgerTab: React.FC<AuditLedgerTabProps> = ({
         </div>
 
         <div className="text-right font-mono text-[11px]">
-          <span className="text-slate-500 block text-[10px] uppercase tracking-wider">Blocks Loaded</span>
-          <span className="text-slate-900 font-semibold">{logs.length} Blocks</span>
+          <span className="text-slate-500 block text-[10px] uppercase tracking-wider">Blocks Shown</span>
+          <span className="text-slate-900 font-semibold">{filteredLogs.length} / {logs.length}</span>
         </div>
       </div>
 
       {/* Audit Blocks Timeline */}
       <div className="space-y-2.5">
-        {logs.length === 0 ? (
+        {filteredLogs.length === 0 ? (
           <div className="sleek-panel rounded-xl p-12 text-center text-slate-500 text-xs">
-            No audit records found in database (or role lacks global audit permissions).
+            No matching audit records found (or active role lacks global audit permissions).
           </div>
         ) : (
-          logs.map((log, index) => (
-            <div
-              key={log.id}
-              className="bg-white border border-slate-200/90 hover:border-slate-300 shadow-sm rounded-xl p-4 space-y-2.5 relative transition-colors"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                <div className="flex items-center space-x-2">
-                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono font-medium">
-                    #{(log as any).sequence_id ?? logs.length - index}
-                  </span>
-                  <span className="text-xs font-medium text-slate-900 font-mono">{log.event_type}</span>
-                  <span className="text-[10px] text-slate-500 font-mono">Trace: {log.trace_id}</span>
-                </div>
-                <div className="text-[10px] font-mono text-slate-500">
-                  {new Date(log.created_at).toLocaleString()}
-                </div>
-              </div>
+          filteredLogs.map((log, index) => {
+            const isExpanded = expandedId === log.id;
+            const isSecurityEvent = log.event_type.includes('SECURITY_ALERT');
 
-              {/* Hashes Row */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono">
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 flex items-center justify-between">
-                  <div className="space-y-0.5 truncate">
-                    <span className="text-[9px] uppercase text-slate-400 block tracking-wider">Previous Block Hash</span>
-                    <span className="text-slate-600 truncate block text-[10px]">{log.prev_hash}</span>
+            return (
+              <div
+                key={log.id}
+                className={`bg-white border shadow-sm rounded-xl p-4 space-y-2.5 relative transition-colors ${
+                  isSecurityEvent
+                    ? 'border-rose-200 hover:border-rose-300'
+                    : 'border-slate-200/90 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono font-medium">
+                      #{(log as any).sequence_id ?? filteredLogs.length - index}
+                    </span>
+                    <span
+                      className={`text-xs font-medium font-mono ${
+                        isSecurityEvent ? 'text-rose-700' : 'text-slate-900'
+                      }`}
+                    >
+                      {log.event_type}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-mono">Actor: {log.actor_id}</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Trace: {log.trace_id}</span>
                   </div>
-                  <button
-                    onClick={() => copyToClipboard(log.prev_hash)}
-                    title="Copy hash"
-                    className="p-1 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-900 transition-colors"
-                  >
-                    <Copy className="w-3 h-3" />
-                  </button>
-                </div>
-
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 flex items-center justify-between">
-                  <div className="space-y-0.5 truncate">
-                    <span className="text-[9px] uppercase text-slate-400 block tracking-wider">Current Block Hash</span>
-                    <span className="text-slate-800 truncate block text-[10px]">{log.current_hash}</span>
+                  <div className="flex items-center space-x-2">
+                    <span className="text-[10px] font-mono text-slate-500">
+                      {new Date(log.created_at).toLocaleString()}
+                    </span>
+                    <button
+                      onClick={() => setExpandedId(isExpanded ? null : log.id)}
+                      className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer"
+                      title={isExpanded ? 'Collapse payload' : 'Expand JSON payload'}
+                    >
+                      {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
-                  <button
-                    onClick={() => copyToClipboard(log.current_hash)}
-                    title="Copy hash"
-                    className="p-1 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-900 transition-colors"
-                  >
-                    <Copy className="w-3 h-3" />
-                  </button>
                 </div>
-              </div>
 
-              {/* Event Payload */}
-              <div className="bg-slate-50/70 p-2 rounded-lg border border-slate-100 text-[10px] font-mono text-slate-600 truncate">
-                <span className="text-slate-400 uppercase mr-2 tracking-wider">Payload:</span>
-                <span>{log.event_payload}</span>
+                {/* Hashes Row */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono">
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 flex items-center justify-between">
+                    <div className="space-y-0.5 truncate">
+                      <span className="text-[9px] uppercase text-slate-400 block tracking-wider">Previous Block Hash</span>
+                      <span className="text-slate-600 truncate block text-[10px]">{log.prev_hash}</span>
+                    </div>
+                    <button
+                      onClick={() => copyToClipboard(`${log.id}-prev`, log.prev_hash)}
+                      title="Copy hash"
+                      className="p-1 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-900 transition-colors"
+                    >
+                      {copiedKey === `${log.id}-prev` ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 flex items-center justify-between">
+                    <div className="space-y-0.5 truncate">
+                      <span className="text-[9px] uppercase text-slate-400 block tracking-wider">Current Block Hash</span>
+                      <span className="text-slate-800 truncate block text-[10px]">{log.current_hash}</span>
+                    </div>
+                    <button
+                      onClick={() => copyToClipboard(`${log.id}-curr`, log.current_hash)}
+                      title="Copy hash"
+                      className="p-1 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-900 transition-colors"
+                    >
+                      {copiedKey === `${log.id}-curr` ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Event Payload */}
+                {isExpanded ? (
+                  <pre className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-[11px] font-mono text-slate-800 overflow-x-auto leading-relaxed">
+                    {formatPayload(log.event_payload)}
+                  </pre>
+                ) : (
+                  <div
+                    onClick={() => setExpandedId(log.id)}
+                    className="bg-slate-50/70 hover:bg-slate-100/80 p-2 rounded-lg border border-slate-100 text-[10px] font-mono text-slate-600 truncate cursor-pointer transition-colors"
+                  >
+                    <span className="text-slate-400 uppercase mr-2 tracking-wider">Payload:</span>
+                    <span>{log.event_payload}</span>
+                  </div>
+                )}
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

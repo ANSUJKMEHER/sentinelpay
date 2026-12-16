@@ -106,6 +106,31 @@ export const api = {
     return res.json();
   },
 
+  async uploadEvidence(
+    disputeId: string,
+    payload: {
+      document_type: string;
+      filename: string;
+      extracted_text: string;
+      authenticity_score?: number;
+    }
+  ): Promise<{
+    evidence_id: string;
+    dispute_id: string;
+    is_verified: boolean;
+    authenticity_score: number;
+    indirect_threat_detected: boolean;
+    message: string;
+  }> {
+    const res = await fetch(`${API_BASE}/disputes/${disputeId}/evidence`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || 'Failed to upload evidence');
+    return res.json();
+  },
+
   // Approvals
   async getPendingApprovals(): Promise<ApprovalItem[]> {
     const res = await fetch(`${API_BASE}/approvals`, { headers: getHeaders() });

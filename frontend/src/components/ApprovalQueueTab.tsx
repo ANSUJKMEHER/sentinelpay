@@ -13,6 +13,7 @@ interface ApprovalQueueTabProps {
   approvals: ApprovalItem[];
   currentRole: string;
   onResolveApproval: (approvalId: string, action: 'APPROVE' | 'REJECT', notes: string) => Promise<any>;
+  onNotify?: (type: 'success' | 'error' | 'info', title: string, detail?: string) => void;
   onRefresh: () => void;
 }
 
@@ -20,6 +21,7 @@ export const ApprovalQueueTab: React.FC<ApprovalQueueTabProps> = ({
   approvals,
   currentRole,
   onResolveApproval,
+  onNotify,
   onRefresh,
 }) => {
   const [selectedAppr, setSelectedAppr] = useState<ApprovalItem | null>(null);
@@ -47,7 +49,7 @@ export const ApprovalQueueTab: React.FC<ApprovalQueueTabProps> = ({
       setSelectedAppr(null);
       onRefresh();
     } catch (err: any) {
-      alert(`Approval action failed: ${err.message}`);
+      onNotify?.('error', 'Approval Action Failed', err.message);
     } finally {
       setIsSubmitting(false);
     }

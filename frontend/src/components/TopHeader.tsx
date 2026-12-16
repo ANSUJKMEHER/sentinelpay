@@ -36,6 +36,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     { id: 'security', label: 'Security' },
   ];
 
+  const roleBadgeMap: Record<string, { label: string; style: string }> = {
+    ops_analyst: { label: 'OPS FULL ACCESS', style: 'bg-slate-100 text-slate-700 border-slate-200' },
+    risk_lead: { label: 'TIER-2 APPROVER', style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    admin: { label: 'SUPERUSER ADMIN', style: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+    merchant_apex: { label: 'TENANT: mch_apex_01', style: 'bg-amber-50 text-amber-700 border-amber-200' },
+    merchant_quickbite: { label: 'TENANT: mch_quickbite_02', style: 'bg-amber-50 text-amber-700 border-amber-200' },
+    auditor: { label: 'READ-ONLY AUDITOR', style: 'bg-slate-100 text-slate-600 border-slate-200' },
+  };
+  const activeBadge = roleBadgeMap[currentRole] || roleBadgeMap.ops_analyst;
+
   return (
     <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -51,9 +61,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <span className={`w-1.5 h-1.5 rounded-full ${systemHealthy ? 'bg-emerald-500' : 'bg-rose-500'}`} />
               <span>{systemHealthy ? 'FAIL-CLOSED ACTIVE' : 'NODE DEGRADED'}</span>
             </div>
-            <span className="text-slate-300 text-xs hidden md:inline">&bull;</span>
-            <span className="text-[11px] text-slate-500 hidden md:inline">
-              Scoped MCP Financial Gateway
+            <span className={`hidden lg:inline-flex px-2 py-0.5 rounded text-[10px] font-mono font-medium border ${activeBadge.style}`}>
+              {activeBadge.label}
             </span>
           </div>
 

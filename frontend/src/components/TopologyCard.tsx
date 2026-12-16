@@ -101,57 +101,57 @@ export const TopologyCard: React.FC<TopologyCardProps> = ({
         </div>
 
         {/* Linear Stage Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 my-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4">
           <button
             onClick={() => setSelectedNode('intake')}
-            className={`p-3 rounded-lg text-left transition-colors cursor-pointer border ${
+            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
               selectedNode === 'intake'
-                ? 'bg-slate-100 border-slate-300 shadow-sm'
-                : 'bg-slate-50/70 border-slate-200/70 hover:bg-slate-100/70'
+                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
             }`}
           >
-            <span className="text-[10px] font-mono text-slate-400 uppercase block mb-1">01 / Intake</span>
-            <span className="text-xs font-medium text-slate-900 block">LangGraph Intake</span>
-            <span className="text-[10px] text-slate-500 mt-1 block">Homoglyph Scrubber</span>
+            <span className={`text-[10px] font-mono uppercase block mb-1 ${selectedNode === 'intake' ? 'text-slate-300' : 'text-slate-400'}`}>01 / Intake &rarr;</span>
+            <span className={`text-xs font-medium block ${selectedNode === 'intake' ? 'text-white' : 'text-slate-900'}`}>LangGraph Intake</span>
+            <span className={`text-[10px] mt-1 block ${selectedNode === 'intake' ? 'text-slate-300' : 'text-slate-500'}`}>Homoglyph Scrubber</span>
           </button>
 
           <button
             onClick={() => setSelectedNode('investigation')}
-            className={`p-3 rounded-lg text-left transition-colors cursor-pointer border ${
+            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
               selectedNode === 'investigation'
-                ? 'bg-slate-100 border-slate-300 shadow-sm'
-                : 'bg-slate-50/70 border-slate-200/70 hover:bg-slate-100/70'
+                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
             }`}
           >
-            <span className="text-[10px] font-mono text-slate-400 uppercase block mb-1">02 / Evidence</span>
-            <span className="text-xs font-medium text-slate-900 block">OCR &amp; Claims</span>
-            <span className="text-[10px] text-slate-500 mt-1 block">PII Redaction</span>
+            <span className={`text-[10px] font-mono uppercase block mb-1 ${selectedNode === 'investigation' ? 'text-slate-300' : 'text-slate-400'}`}>02 / Evidence &rarr;</span>
+            <span className={`text-xs font-medium block ${selectedNode === 'investigation' ? 'text-white' : 'text-slate-900'}`}>OCR &amp; Claims</span>
+            <span className={`text-[10px] mt-1 block ${selectedNode === 'investigation' ? 'text-slate-300' : 'text-slate-500'}`}>PII Redaction</span>
           </button>
 
           <button
             onClick={() => setSelectedNode('policy')}
-            className={`p-3 rounded-lg text-left transition-colors cursor-pointer border ${
+            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
               selectedNode === 'policy'
-                ? 'bg-amber-50/80 border-amber-300 shadow-sm'
-                : 'bg-slate-50/70 border-slate-200/70 hover:bg-slate-100/70'
+                ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-300 shadow-sm'
+                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
             }`}
           >
-            <span className="text-[10px] font-mono text-amber-700 uppercase block mb-1">03 / Policy</span>
+            <span className="text-[10px] font-mono text-amber-700 uppercase block mb-1">03 / Policy &rarr;</span>
             <span className="text-xs font-medium text-slate-900 block">Python Gate</span>
-            <span className="text-[10px] text-slate-500 mt-1 block">Fail-Closed Armed</span>
+            <span className="text-[10px] text-slate-600 mt-1 block">Fail-Closed Armed</span>
           </button>
 
           <button
             onClick={() => setSelectedNode('mcp')}
-            className={`p-3 rounded-lg text-left transition-colors cursor-pointer border ${
+            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
               selectedNode === 'mcp'
-                ? 'bg-slate-100 border-slate-300 shadow-sm'
-                : 'bg-slate-50/70 border-slate-200/70 hover:bg-slate-100/70'
+                ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300 shadow-sm'
+                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
             }`}
           >
-            <span className="text-[10px] font-mono text-slate-400 uppercase block mb-1">04 / Gateway</span>
+            <span className="text-[10px] font-mono text-emerald-700 uppercase block mb-1">04 / Gateway</span>
             <span className="text-xs font-medium text-slate-900 block">Financial MCP</span>
-            <span className="text-[10px] text-slate-500 mt-1 block">Advisory Lock</span>
+            <span className="text-[10px] text-slate-600 mt-1 block">Advisory Lock</span>
           </button>
         </div>
 
