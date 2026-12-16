@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from typing import Optional, Union
@@ -12,6 +13,7 @@ logger = logging.getLogger("sentinelpay.agents.checkpoint")
 _global_checkpoint_conn: Optional[aiosqlite.Connection] = None
 _global_pg_pool: Optional[object] = None
 _global_checkpointer: Optional[BaseCheckpointSaver] = None
+_global_loop: Optional[asyncio.AbstractEventLoop] = None
 
 
 def format_thread_id(merchant_id: str, dispute_id: str) -> str:
@@ -61,7 +63,7 @@ async def _create_postgres_checkpointer(db_uri: str):
         kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
         open=False,
     )
-    await pool.open()
+    await pool.open(wait=True, timeout=10.0)
     saver = AsyncPostgresSaver(pool)
     await saver.setup()
     logger.info("Initialized persistent AsyncPostgresSaver for PostgreSQL environment.")
@@ -95,8 +97,21 @@ async def init_global_checkpointer(db_path: Optional[str] = None) -> BaseCheckpo
     Uses AsyncPostgresSaver when DATABASE_URL targets PostgreSQL (unless db_path is explicitly requested),
     falling back to AsyncSqliteSaver if PostgreSQL checkpointer setup fails.
     """
-    global _global_checkpoint_conn, _global_pg_pool, _global_checkpointer
+    global _global_checkpoint_conn, _global_pg_pool, _global_checkpointer, _global_loop
+    try:
+        current_loop = asyncio.get_running_loop()
+    except RuntimeError:
+        current_loop = None
+
+    if _global_checkpointer is not None and _global_loop is not current_loop:
+        # Reset stale checkpointer bound to a previous/closed event loop (e.g. pytest function-scoped loops)
+        _global_checkpointer = None
+        _global_pg_pool = None
+        _global_checkpoint_conn = None
+        _global_loop = None
+
     if _global_checkpointer is None:
+        _global_loop = current_loop
         if db_path is None and (
             settings.DATABASE_URL.startswith("postgresql")
             or settings.DATABASE_URL.startswith("postgres")
@@ -130,7 +145,7 @@ async def close_global_checkpointer() -> None:
     """
     Gracefully closes the global checkpointer connection/pool during FastAPI lifespan shutdown.
     """
-    global _global_checkpoint_conn, _global_pg_pool, _global_checkpointer
+    global _global_checkpoint_conn, _global_pg_pool, _global_checkpointer, _global_loop
     if _global_pg_pool is not None:
         try:
             await _global_pg_pool.close()
@@ -148,3 +163,4 @@ async def close_global_checkpointer() -> None:
         finally:
             _global_checkpoint_conn = None
     _global_checkpointer = None
+    _global_loop = None

@@ -280,6 +280,10 @@ async def trigger_agent_investigation(
         idempotency_key=idempotency_key,
     )
 
+    # End read transaction before running LangGraph orchestrator so checkpointer setup
+    # (e.g., PostgreSQL CREATE INDEX CONCURRENTLY) and MCP sessions never contend on open snapshots.
+    await session.commit()
+
     config = {"configurable": {"thread_id": format_thread_id(disp.merchant_id, disp.id)}}
     final_state = await dispute_orchestrator.ainvoke(state, config=config)
 

@@ -104,6 +104,9 @@ async def resolve_approval(
         if not policy_summary.execution_permitted or not policy_summary.policy_token:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Policy Engine rejected human authorization token issuance")
 
+        # End read transaction before resuming LangGraph workflow
+        await session.commit()
+
         # 2. Resume LangGraph workflow
         config = {"configurable": {"thread_id": format_thread_id(disp.merchant_id, disp.id)}}
         resume_payload = {

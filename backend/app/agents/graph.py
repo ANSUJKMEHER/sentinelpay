@@ -95,11 +95,13 @@ class PersistentDisputeOrchestrator:
     """
     def __init__(self):
         self._graph = None
+        self._checkpointer = None
 
     async def _get_graph(self):
-        if self._graph is None:
-            from app.agents.checkpoint import init_global_checkpointer
-            checkpointer = await init_global_checkpointer()
+        from app.agents.checkpoint import init_global_checkpointer
+        checkpointer = await init_global_checkpointer()
+        if self._graph is None or self._checkpointer is not checkpointer:
+            self._checkpointer = checkpointer
             self._graph = build_dispute_graph(checkpointer=checkpointer)
         return self._graph
 
