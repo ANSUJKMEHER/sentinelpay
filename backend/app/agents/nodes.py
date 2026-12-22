@@ -12,6 +12,7 @@ from app.db.session import AsyncSessionLocal
 from app.db.models import Account, ApprovalRequest, Dispute, Evidence, Merchant, Transaction
 from app.mcp.schemas import MCPCallerIdentity
 from app.mcp.server import FinancialMCPServer
+from app.ml.risk_scorer import get_risk_scorer
 from app.policy.engine import DeterministicPolicyEngine
 from app.policy.models import PolicyContext, PolicyVerdict
 from app.security.pii_scrubber import PIIScrubber
@@ -157,6 +158,36 @@ async def investigation_node(state: DisputeState) -> DisputeState:
         "customer_prior_chargebacks": acc.total_chargebacks if acc else 0,
         "customer_status": acc.status if acc else "ACTIVE",
     }
+
+    # Advisory calibrated ML chargeback & merchant risk probability (never overrides DeterministicPolicyEngine)
+    days_since_tx = 0.0
+    raw_ts = tx_data.get("created_at")
+    if raw_ts:
+        try:
+            tx_dt = raw_ts if isinstance(raw_ts, datetime) else datetime.fromisoformat(str(raw_ts))
+            if tx_dt.tzinfo is None:
+                tx_dt = tx_dt.replace(tzinfo=timezone.utc)
+            days_since_tx = max((datetime.now(timezone.utc) - tx_dt).total_seconds() / 86400.0, 0.0)
+        except Exception:
+            days_since_tx = 0.0
+
+    try:
+        ml_risk = get_risk_scorer().score(
+            disputed_amount=state.get("disputed_amount", 0.0),
+            transaction_amount=tx_data.get("amount") or state.get("disputed_amount", 0.0),
+            days_since_tx=days_since_tx,
+            merchant_risk_score=investigation_summary["merchant_risk_score"],
+            merchant_dispute_rate=investigation_summary["merchant_dispute_rate"],
+            merchant_status=investigation_summary["merchant_status"],
+            customer_prior_chargebacks=investigation_summary["customer_prior_chargebacks"],
+            customer_risk_tier=investigation_summary["customer_risk_tier"],
+            evidence_authenticity=1.0,
+            payment_method=investigation_summary.get("payment_method") or "UPI",
+        )
+        investigation_summary["ml_risk_assessment"] = ml_risk.model_dump()
+    except Exception as exc:
+        logger.warning("Advisory ML risk scorer skipped: %s", exc)
+        investigation_summary["ml_risk_assessment"] = None
 
     state["investigation_findings"] = investigation_summary
     state["current_stage"] = "EVIDENCE_ANALYSIS"

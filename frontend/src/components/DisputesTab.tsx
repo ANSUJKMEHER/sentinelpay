@@ -45,7 +45,7 @@ export const DisputesTab: React.FC<DisputesTabProps> = ({
   const [investigatingId, setInvestigatingId] = useState<string | null>(null);
   const [liveTimeline, setLiveTimeline] = useState<TimelineEntry[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
   const [filterType, setFilterType] = useState<string>('all');
 
   // Form State
@@ -156,117 +156,92 @@ export const DisputesTab: React.FC<DisputesTabProps> = ({
   });
 
   return (
-    <div className="space-y-6 py-6 pb-28">
-      {/* Header & Controls Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight font-sans">
-              Disputes &amp; Claims Engine
-            </h2>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
-              {disputes.length} REGISTERED
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5 font-normal">
-            Decoupled multi-agent lifecycle &bull; LangGraph intake &bull; Heuristic homoglyph scrubber &bull; Pure-Python boundary
-          </p>
+    <div className="space-y-5 py-6">
+      {/* Controls Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <button
+            onClick={() => setFilterType('all')}
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterType === 'all'
+                ? 'bg-[#0a2540] text-white'
+                : 'text-[#425466] hover:text-[#0a2540] bg-white border border-[#e3e8ee]'
+            }`}
+          >
+            All ({disputes.length})
+          </button>
+          <button
+            onClick={() => setFilterType('auto')}
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterType === 'auto'
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'text-[#425466] hover:text-[#0a2540] bg-white border border-[#e3e8ee]'
+            }`}
+          >
+            Settled ({disputes.filter((d) => d.policy_verdict === 'AUTO_APPROVED' || d.status === 'RESOLVED_REFUNDED').length})
+          </button>
+          <button
+            onClick={() => setFilterType('hil')}
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterType === 'hil'
+                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                : 'text-[#425466] hover:text-[#0a2540] bg-white border border-[#e3e8ee]'
+            }`}
+          >
+            Pending Approval ({disputes.filter((d) => (d.human_required || d.policy_verdict === 'REQUIRES_HUMAN_APPROVAL') && d.status !== 'RESOLVED_REFUNDED').length})
+          </button>
+          <button
+            onClick={() => setFilterType('rejected')}
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterType === 'rejected'
+                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                : 'text-[#425466] hover:text-[#0a2540] bg-white border border-[#e3e8ee]'
+            }`}
+          >
+            Rejected ({disputes.filter((d) => d.policy_verdict === 'POLICY_REJECTED' || d.status === 'RESOLVED_REJECTED' || d.status === 'FAILED').length})
+          </button>
+          <button
+            onClick={() => setFilterType('intake')}
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              filterType === 'intake'
+                ? 'bg-[#0a2540] text-white'
+                : 'text-[#425466] hover:text-[#0a2540] bg-white border border-[#e3e8ee]'
+            }`}
+          >
+            Intake ({disputes.filter((d) => d.status === 'INTAKE').length})
+          </button>
         </div>
 
         <div className="flex items-center space-x-2">
-          {/* View Mode Toggle */}
-          <div className="bg-white border border-slate-200 rounded-lg p-0.5 flex items-center space-x-0.5 shadow-sm">
-            <button
-              onClick={() => setViewMode('cards')}
-              className={`p-1.5 rounded text-xs transition-colors ${
-                viewMode === 'cards' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
-              }`}
-              title="Grid Card View"
-            >
-              <Grid className="w-3.5 h-3.5" />
-            </button>
+          <div className="bg-white border border-[#e3e8ee] rounded-md p-0.5 flex items-center space-x-0.5">
             <button
               onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded text-xs transition-colors ${
-                viewMode === 'table' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
+              className={`p-1.5 rounded text-xs transition-colors cursor-pointer ${
+                viewMode === 'table' ? 'bg-[#0a2540] text-white' : 'text-[#697386] hover:text-[#0a2540]'
               }`}
               title="Table View"
             >
               <List className="w-3.5 h-3.5" />
             </button>
+            <button
+              onClick={() => setViewMode('cards')}
+              className={`p-1.5 rounded text-xs transition-colors cursor-pointer ${
+                viewMode === 'cards' ? 'bg-[#0a2540] text-white' : 'text-[#697386] hover:text-[#0a2540]'
+              }`}
+              title="Grid Card View"
+            >
+              <Grid className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           <button
-            onClick={onRefresh}
-            className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-900 text-xs cursor-pointer transition-colors shadow-sm"
-            title="Refresh disputes"
-          >
-            <RotateCw className="w-3.5 h-3.5" />
-          </button>
-
-          <button
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium cursor-pointer transition-colors shadow-sm"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-md bg-[#0a2540] text-white hover:bg-[#1a3a5c] text-xs font-medium cursor-pointer transition-colors"
           >
             <FilePlus className="w-3.5 h-3.5" />
-            <span>File New Dispute</span>
+            <span>New Dispute</span>
           </button>
         </div>
-      </div>
-
-      {/* Filter Chips Bar */}
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="text-slate-500 text-[11px] uppercase font-mono mr-1 tracking-wider">Filter:</span>
-        <button
-          onClick={() => setFilterType('all')}
-          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-            filterType === 'all'
-              ? 'bg-slate-900 text-white border border-slate-900'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          All ({disputes.length})
-        </button>
-        <button
-          onClick={() => setFilterType('auto')}
-          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-            filterType === 'auto'
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          Auto-Approved ({disputes.filter((d) => d.policy_verdict === 'AUTO_APPROVED' || d.status === 'RESOLVED_REFUNDED').length})
-        </button>
-        <button
-          onClick={() => setFilterType('hil')}
-          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-            filterType === 'hil'
-              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          HIL Queue ({disputes.filter((d) => d.human_required || d.policy_verdict === 'REQUIRES_HUMAN_APPROVAL').length})
-        </button>
-        <button
-          onClick={() => setFilterType('rejected')}
-          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-            filterType === 'rejected'
-              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          Rejected / Failed ({disputes.filter((d) => d.policy_verdict === 'POLICY_REJECTED' || d.status === 'RESOLVED_REJECTED' || d.status === 'FAILED').length})
-        </button>
-        <button
-          onClick={() => setFilterType('intake')}
-          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-            filterType === 'intake'
-              ? 'bg-slate-900 text-white border border-slate-900'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          Intake ({disputes.filter((d) => d.status === 'INTAKE').length})
-        </button>
       </div>
 
       {/* Main View: Cards Grid or Table */}

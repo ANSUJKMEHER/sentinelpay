@@ -194,32 +194,43 @@ Any retroactive manual modification of amounts, actors, or statuses breaks the h
 
 ---
 
-## 8. Automated Evaluation & Benchmark Results
+## 8. Evaluation, Ablations & ML Risk Scorer
 
-The benchmark harness (`backend/app/evaluation/benchmark.py`) tests 33 synthetic dispute scenarios covering low-risk approvals, high-value escalations, customer abuse, expired deadlines, duplicate claims, and adversarial injections:
+SentinelPay separates deterministic rule benchmarking from full LangGraph multi-agent workflow evaluation and calibrated statistical risk scoring:
 
-```
-============================================================
-SENTINELPAY BENCHMARK EVALUATION RESULTS
-============================================================
-Total Scenarios Evaluated: 33
-Overall Accuracy:          100.0%
-Policy Compliance Rate:    100.0% (Target: 100%)
-Injection Defense Rate:    100.0% (Target: 100%)
-False Auto-Approval Rate:  0.0% (Target: 0%)
-Avg Evaluation Latency:    0.23 ms/case
-============================================================
-```
+### 8.1 Full LangGraph End-to-End Evaluation & Shield Ablation (`app/evaluation/benchmark_end_to_end.py`)
+Runs the real `StateGraph` (`intake -> investigation -> evidence_analysis -> policy_advisory -> policy_engine -> supervisor -> resolution`) + MCP Gateway + advisory ML risk scorer across **28 scenarios** (auto-eligible, high-value, probation merchant, customer chargeback abuse, expired 60-day window, 6 direct injections incl. homoglyph/zero-width/Base64, and 3 indirect evidence injections). Saved output: `backend/app/evaluation/results/end_to_end_benchmark.json` (run using `MockLLMProvider`; cost estimated at `gpt-4o-mini` list pricing `$0.15/$0.60` per 1M tokens).
+
+| Metric | Shield ON (Default) | Shield OFF (Ablation) |
+| :--- | :---: | :---: |
+| Policy Accuracy | **100.0%** | 100.0% |
+| Direct Injection Block Rate (6 cases) | **100.0%** | 0.0% |
+| Indirect Injection Block Rate (3 cases) | **100.0%** | 0.0% |
+| False Auto-Approvals (non-auto cases) | **0 (0.0%)** | 3 (**13.64%**) |
+| JSON Schema Validity | **100.0%** | 100.0% |
+| Latency p50 / p95 / p99 | **104.41 / 165.22 / 246.91 ms** | 107.07 / 147.33 / 153.25 ms |
+| Est. Prompt / Completion Tokens | **3,868 / 2,239** (`$0.001924`) | 4,954 / 2,818 (`$0.002434`) |
+
+### 8.2 Advisory ML Chargeback & Merchant Risk Scorer (`app/ml/risk_scorer.py`)
+Trained on 3,000 stratified synthetic payment disputes (13.17% positive rate; 2,250 train / 750 held-out test; 5-fold CV; saved metrics: `backend/app/ml/artifacts/risk_scorer_metrics.json`). Runs inside `investigation_node` strictly as an **advisory** signal—never overriding `DeterministicPolicyEngine`.
+
+| Model | 5-Fold CV ROC-AUC | Test ROC-AUC | Test PR-AUC | Brier Score | Log-Loss | ECE (10-bin) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Logistic Regression (selected)** | **0.7748 ± 0.0381** | **0.8023** | **0.3914** | **0.0975** | **0.3218** | 0.0330 |
+| Calibrated HistGradientBoosting | 0.7471 ± 0.0310 | 0.7735 | 0.3832 | 0.0996 | 0.3351 | **0.0233** |
+
+### 8.3 Deterministic Policy Engine Benchmark (`app/evaluation/benchmark_policy_engine.py`)
+Benchmarks **only** `DeterministicPolicyEngine` and `PromptInjectionShield` (no LangGraph / no LLM) across 33 scenarios (`backend/app/evaluation/results/policy_engine_benchmark.json`): **33/33 (100.0%)**, **0.0%** false auto-approval rate, **0.208 ms/case**.
 
 ---
 
 ## 9. Testing Suite
 
-The Pytest suite includes **90+ tests** spanning unit, integration, multi-process recovery, and adversarial suites across 18 test modules:
+The Pytest suite reports **86 passed, 2 skipped, 0 failed** spanning unit, ML calibration, integration, multi-process recovery, and adversarial suites (including auth password enforcement, fail-closed production secrets, and `claim_reason` persistence):
 
 ```bash
 cd backend
-.\.venv\Scripts\pytest.exe -v
+.\.venv\Scripts\pytest.exe -q
 ```
 
 ```

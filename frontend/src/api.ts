@@ -28,11 +28,11 @@ function getHeaders() {
 
 export const api = {
   // Auth
-  async login(username: string) {
+  async login(username: string, password: string = 'demo_password') {
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username }),
+      body: JSON.stringify({ username, password }),
     });
     if (!res.ok) throw new Error((await res.json()).detail || 'Login failed');
     const data = await res.json();

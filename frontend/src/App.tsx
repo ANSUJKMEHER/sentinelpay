@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { api } from './api';
-import { AntigravityDock } from './components/AntigravityDock';
 import { ApprovalQueueTab } from './components/ApprovalQueueTab';
 import { AuditLedgerTab } from './components/AuditLedgerTab';
 import { DisputesTab } from './components/DisputesTab';
@@ -181,18 +180,22 @@ export function App() {
   const pendingApprovalsCount = approvals.filter((a) => a.status === 'PENDING').length;
 
   return (
-    <div className="min-h-screen light-canvas-bg flex flex-row font-sans text-slate-900 relative selection:bg-slate-900 selection:text-white">
-      {/* 1. Left Vertical Slim Icon Dock */}
+    <div className="min-h-screen light-canvas-bg flex flex-row font-sans text-[#0a2540] relative selection:bg-[#0a2540] selection:text-white">
+      {/* 1. Left Institutional Navigation Rail */}
       <SidebarDock
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        disputesCount={disputes.length}
         pendingApprovalsCount={pendingApprovalsCount}
+        txCount={transactions.length}
         systemHealthy={systemHealthy}
+        currentRole={currentRole}
+        onPersonaChange={handlePersonaChange}
       />
 
       {/* 2. Main Content Canvas */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header Bar */}
+        {/* Top Page Bar */}
         <TopHeader
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -239,7 +242,7 @@ export function App() {
         )}
 
         {/* Dynamic Body */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8">
           {loading ? (
             <div className="py-28 text-center space-y-3">
               <div className="w-10 h-10 border-2 border-slate-200 border-t-slate-800 rounded-full animate-spin mx-auto" />
@@ -304,18 +307,11 @@ export function App() {
           )}
         </main>
 
-        {/* Minimal Bottom Brand Line */}
-        <footer className="py-4 text-center text-[10px] font-mono text-slate-500 border-t border-slate-200/80 bg-white/70">
-          SentinelPay &bull; ISO-20022 Governed Multi-Agent FinTech Architecture &bull; Fail-Closed Boundary &bull; Advisory Lock Integrity
+        {/* Clean Operational Footer */}
+        <footer className="py-4 px-8 text-center text-[11px] text-[#697386] border-t border-[#e3e8ee] bg-white">
+          SentinelPay &middot; Deterministic Policy Gated Dispute &amp; Refund Operations
         </footer>
       </div>
-
-      {/* 3. Antigravity-Style Floating Command Dock */}
-      <AntigravityDock
-        onRunQuickDemo={handleRunQuickDemo}
-        onNavigate={setActiveTab}
-        onVerifyChain={handleVerifyChain}
-      />
     </div>
   );
 }

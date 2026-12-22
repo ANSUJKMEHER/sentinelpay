@@ -73,50 +73,27 @@ export const AuditLedgerTab: React.FC<AuditLedgerTabProps> = ({
   });
 
   return (
-    <div className="space-y-6 py-6 pb-28">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight font-sans">
-              Tamper-Evident Audit Ledger
-            </h2>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              SHA-256 HASH CHAIN
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Cryptographically linked immutable log with PostgreSQL transaction-scoped advisory locks and zero hash forks.
-          </p>
+    <div className="space-y-5 py-6">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-[#697386] absolute left-3 top-2.5 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Filter by event, trace ID, or actor..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="bg-white border border-[#e3e8ee] rounded-md pl-8 pr-3 py-1.5 text-xs text-[#0a2540] placeholder-[#697386] focus:outline-none focus:border-[#2563eb] w-64 font-sans"
+          />
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Filter event, trace, actor..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 w-52 font-sans shadow-sm"
-            />
-          </div>
-          <button
-            onClick={handleVerify}
-            disabled={verifying}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-medium cursor-pointer disabled:opacity-50 transition-colors shadow-sm"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{verifying ? 'Auditing Blocks...' : 'Verify Cryptographic Chain'}</span>
-          </button>
-          <button
-            onClick={onRefresh}
-            className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-900 text-xs cursor-pointer transition-colors shadow-sm"
-            title="Refresh Ledger"
-          >
-            <RotateCw className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <button
+          onClick={handleVerify}
+          disabled={verifying}
+          className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md bg-[#0a2540] text-white hover:bg-[#1a3a5c] text-xs font-medium cursor-pointer disabled:opacity-50 transition-colors"
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>{verifying ? 'Verifying Chain...' : 'Verify Cryptographic Chain'}</span>
+        </button>
       </div>
 
       {/* Verification Status Banner */}

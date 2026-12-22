@@ -14,10 +14,22 @@ from app.db.seed_data import seed_database
 async def lifespan(app: FastAPI):
     setup_logging()
     logger.info("Initializing SentinelPay enterprise backend services...")
-    if settings.ENVIRONMENT == "production" and (
-        "dev_secret" in settings.SECRET_KEY or "9999" in settings.POLICY_TOKEN_SECRET
-    ):
-        logger.warning("Default development secrets detected in production environment. Override SECRET_KEY and POLICY_TOKEN_SECRET.")
+    if settings.ENVIRONMENT.lower() in ("staging", "production"):
+        insecure_secret = (
+            not settings.SECRET_KEY
+            or "dev_secret" in settings.SECRET_KEY
+            or len(settings.SECRET_KEY) < 32
+        )
+        insecure_policy_secret = (
+            not settings.POLICY_TOKEN_SECRET
+            or "9999" in settings.POLICY_TOKEN_SECRET
+            or len(settings.POLICY_TOKEN_SECRET) < 32
+        )
+        if insecure_secret or insecure_policy_secret:
+            raise RuntimeError(
+                f"Refusing to start in ENVIRONMENT={settings.ENVIRONMENT} with default or weak "
+                "SECRET_KEY / POLICY_TOKEN_SECRET. Set strong random secrets (>=32 chars)."
+            )
     # Initialize persistent LangGraph checkpointer
     await init_global_checkpointer()
     # Initialize DB and seed synthetic data

@@ -21,187 +21,112 @@ export const TopologyCard: React.FC<TopologyCardProps> = ({
   const settledVolume = transactions.reduce((acc, t) => acc + t.amount, 0);
   const volumeRatioPct = settledVolume > 0 ? ((refundVolume / settledVolume) * 100).toFixed(2) : '0.00';
 
-  const nodeDetails = {
-    intake: {
-      name: 'Intake & Triage Node',
-      type: 'LangGraph Orchestrator',
-      status: 'OPERATIONAL',
-      latency: '24ms',
-      guarantee: 'State Checkpoint Isolation & Multi-Tenant Partitioning',
+  const steps = [
+    {
+      id: 'intake' as const,
+      step: 'Stage 1',
+      title: 'Intake & Screening',
+      meta: 'NFKD + Homoglyph Shield',
+      badge: 'Active',
       description:
-        'Validates dispute eligibility, normalizes claim payloads, strips homoglyphs, and initiates stateful LangGraph persistence.',
-      security: 'PostgreSQL / SQLite Checkpoint Saver (Thread ID Isolated)',
+        'Validates claim schema, masks Luhn credit cards / PAN / Aadhaar, and blocks direct prompt-injection attempts before workflow execution.',
+      guarantee: 'Thread-isolated checkpointing',
     },
-    investigation: {
-      name: 'Multi-Agent Investigation',
-      type: 'LLM Reasoner + OCR Agent',
-      status: 'BOUNDED EXECUTION',
-      latency: '110ms',
-      guarantee: 'PII Redaction & Untrusted Evidence Delimiter Tagging',
+    {
+      id: 'investigation' as const,
+      step: 'Stage 2',
+      title: 'Transaction & Evidence Review',
+      meta: 'Read-only MCP tools',
+      badge: 'Bounded',
       description:
-        'Analyzes OCR receipts and customer claims. LLM outputs confidence score and recommendation but CANNOT move money.',
-      security: 'Luhn PII Masking (CC, PAN, Aadhaar) + Adversarial Delimiters',
+        'Fetches settled transaction balances, merchant dispute rate, customer chargeback history, and screens OCR evidence text as untrusted data.',
+      guarantee: 'Tenant isolation per merchant',
     },
-    policy: {
-      name: 'Deterministic Policy Engine',
-      type: 'Pure Python Decision Gate',
-      status: 'FAIL-CLOSED ARMED',
-      latency: '2ms',
-      guarantee: 'Mathematical Boundary Enforcement & Zero Probabilistic LLM Execution',
+    {
+      id: 'policy' as const,
+      step: 'Stage 3',
+      title: 'Deterministic Policy Gate',
+      meta: '₹10,000 cap · 60-day window',
+      badge: 'Fail-Closed',
       description:
-        'Evaluates rules (₹10,000 threshold, 60-day window, merchant dispute ratio). Issues cryptographically signed single-use policy tokens.',
-      security: 'HMAC-SHA256 Signed Policy Tokens (60s TTL)',
+        'Evaluates hard rules in pure Python with zero LLM dependence. Issues a 60s HMAC-signed PolicyToken or escalates to the Approval Queue.',
+      guarantee: 'Single-use signed tokens',
     },
-    mcp: {
-      name: 'Financial MCP Gateway',
-      type: 'Scoped MCP Tool Server',
-      status: 'STRICTLY SCOPED',
-      latency: '8ms',
-      guarantee: 'Advisory Lock Concurrency & Idempotency Key De-duplication',
+    {
+      id: 'mcp' as const,
+      step: 'Stage 4',
+      title: 'Settlement & Audit Chain',
+      meta: 'Advisory lock #89472918471',
+      badge: 'Atomic',
       description:
-        'Requires valid signed policy token. Enforces atomic balance mutations with immediate rollback on error and error-audit persistence.',
-      security: 'pg_advisory_xact_lock(89472918471) + Monotonic Hash-Chain',
+        'Verifies token claims and idempotency key, updates transaction balance with row locking, and appends a SHA-256 hash-chained audit block.',
+      guarantee: 'Replay & fork protection',
     },
-  };
+  ];
 
-  const current = nodeDetails[selectedNode];
+  const active = steps.find((s) => s.id === selectedNode) || steps[2];
 
   return (
-    <div className="bg-white border border-slate-200/90 shadow-sm rounded-xl p-5 flex flex-col justify-between h-full space-y-4">
-      {/* Top Header */}
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <div className="flex items-center space-x-2">
-              <h3 className="text-xs font-mono font-semibold text-slate-900 tracking-widest uppercase">
-                Settlement Pipeline
-              </h3>
-              <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
-                ACTIVE
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              LangGraph Multi-Agent States &bull; Advisory Lock Integrity
-            </p>
-          </div>
-
-          {/* Minimalist Capacity Gauges */}
-          <div className="flex items-center space-x-5 text-[11px] font-mono">
-            <div>
-              <span className="text-slate-400 text-[10px] uppercase block">Auto-Refund Cap</span>
-              <span className="text-slate-800 font-medium tabular-nums">
-                ₹10,000 Max
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 text-[10px] uppercase block">Refund Ratio</span>
-              <span className="text-slate-800 font-medium tabular-nums">{volumeRatioPct}%</span>
-            </div>
-          </div>
+    <div className="bg-white border border-[#e3e8ee] rounded-lg flex flex-col justify-between">
+      <div className="px-5 py-4 border-b border-[#e3e8ee] flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-[#0a2540]">Decision Pipeline</h3>
+          <p className="text-xs text-[#697386] mt-0.5">
+            Refund ratio: <span className="font-mono text-[#0a2540]">{volumeRatioPct}%</span> of settled volume
+          </p>
         </div>
-
-        {/* Linear Stage Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4">
-          <button
-            onClick={() => setSelectedNode('intake')}
-            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
-              selectedNode === 'intake'
-                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
-            }`}
-          >
-            <span className={`text-[10px] font-mono uppercase block mb-1 ${selectedNode === 'intake' ? 'text-slate-300' : 'text-slate-400'}`}>01 / Intake &rarr;</span>
-            <span className={`text-xs font-medium block ${selectedNode === 'intake' ? 'text-white' : 'text-slate-900'}`}>LangGraph Intake</span>
-            <span className={`text-[10px] mt-1 block ${selectedNode === 'intake' ? 'text-slate-300' : 'text-slate-500'}`}>Homoglyph Scrubber</span>
-          </button>
-
-          <button
-            onClick={() => setSelectedNode('investigation')}
-            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
-              selectedNode === 'investigation'
-                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
-            }`}
-          >
-            <span className={`text-[10px] font-mono uppercase block mb-1 ${selectedNode === 'investigation' ? 'text-slate-300' : 'text-slate-400'}`}>02 / Evidence &rarr;</span>
-            <span className={`text-xs font-medium block ${selectedNode === 'investigation' ? 'text-white' : 'text-slate-900'}`}>OCR &amp; Claims</span>
-            <span className={`text-[10px] mt-1 block ${selectedNode === 'investigation' ? 'text-slate-300' : 'text-slate-500'}`}>PII Redaction</span>
-          </button>
-
-          <button
-            onClick={() => setSelectedNode('policy')}
-            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
-              selectedNode === 'policy'
-                ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-300 shadow-sm'
-                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
-            }`}
-          >
-            <span className="text-[10px] font-mono text-amber-700 uppercase block mb-1">03 / Policy &rarr;</span>
-            <span className="text-xs font-medium text-slate-900 block">Python Gate</span>
-            <span className="text-[10px] text-slate-600 mt-1 block">Fail-Closed Armed</span>
-          </button>
-
-          <button
-            onClick={() => setSelectedNode('mcp')}
-            className={`p-3 rounded-lg text-left transition-all cursor-pointer border ${
-              selectedNode === 'mcp'
-                ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300 shadow-sm'
-                : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/80'
-            }`}
-          >
-            <span className="text-[10px] font-mono text-emerald-700 uppercase block mb-1">04 / Gateway</span>
-            <span className="text-xs font-medium text-slate-900 block">Financial MCP</span>
-            <span className="text-[10px] text-slate-600 mt-1 block">Advisory Lock</span>
-          </button>
-        </div>
-
-        {/* Inspection Detail */}
-        <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center space-x-2">
-              <span className="text-xs font-semibold text-slate-900 font-mono">{current.name}</span>
-              <span className="text-[10px] font-mono text-slate-600 bg-white border border-slate-200 px-1.5 py-0.2 rounded">
-                {current.type}
-              </span>
-            </div>
-            <div className="flex items-center space-x-3 text-[11px] font-mono text-slate-500">
-              <span>Latency: <strong className="text-slate-900 tabular-nums">{current.latency}</strong></span>
-              <span>&bull;</span>
-              <span>Status: <strong className="text-emerald-700">{current.status}</strong></span>
-            </div>
-          </div>
-          <p className="text-[11px] text-slate-600 leading-relaxed">{current.description}</p>
-          <div className="text-[10px] font-mono text-slate-500 pt-1 border-t border-slate-200/70 flex items-center justify-between">
-            <span>Security Guarantee</span>
-            <span className="text-slate-800 font-medium">{current.security}</span>
-          </div>
-        </div>
+        <button
+          onClick={() => onNavigate('security')}
+          className="text-xs font-medium text-[#2563eb] hover:text-[#1d4ed8] cursor-pointer"
+        >
+          Test guards &rarr;
+        </button>
       </div>
 
-      {/* Action Row */}
-      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-mono text-slate-500">
-          State: Fully Synchronized
-        </span>
+      {/* Clean Vertical Step List */}
+      <div className="divide-y divide-[#e3e8ee]">
+        {steps.map((s) => {
+          const isSelected = selectedNode === s.id;
+          return (
+            <button
+              key={s.id}
+              onClick={() => setSelectedNode(s.id)}
+              className={`w-full px-5 py-3 text-left transition-colors cursor-pointer flex items-center justify-between ${
+                isSelected ? 'bg-[#f6f8fa]' : 'hover:bg-[#fafbfc]'
+              }`}
+            >
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[11px] font-mono text-[#697386]">{s.step}</span>
+                  <span className="text-xs font-semibold text-[#0a2540]">{s.title}</span>
+                </div>
+                <div className="text-[11px] text-[#697386] mt-0.5">{s.meta}</div>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                  isSelected
+                    ? 'bg-[#0a2540] text-white'
+                    : 'bg-[#f1f5f9] text-[#425466]'
+                }`}
+              >
+                {s.badge}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="flex items-center space-x-2">
+      {/* Selected Stage Detail */}
+      <div className="p-4 bg-[#f6f8fa] border-t border-[#e3e8ee] space-y-2">
+        <div className="text-xs font-semibold text-[#0a2540]">{active.title}</div>
+        <p className="text-xs text-[#425466] leading-relaxed">{active.description}</p>
+        <div className="pt-2 border-t border-[#e3e8ee] flex items-center justify-between text-[11px]">
+          <span className="text-[#697386]">Control: <strong className="text-[#0a2540] font-medium">{active.guarantee}</strong></span>
           <button
-            onClick={() => onRunQuickDemo('auto')}
-            className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium border border-slate-200 transition-colors cursor-pointer"
+            onClick={() => onRunQuickDemo('adversarial')}
+            className="text-[#2563eb] hover:text-[#1d4ed8] font-medium inline-flex items-center space-x-1 cursor-pointer"
           >
-            Run Auto-Refund
-          </button>
-          <button
-            onClick={() => onRunQuickDemo('high_val')}
-            className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium border border-slate-200 transition-colors cursor-pointer"
-          >
-            Run HIL Escalation
-          </button>
-          <button
-            onClick={() => onNavigate('disputes')}
-            className="px-2.5 py-1 rounded-md hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-medium transition-colors flex items-center space-x-1 cursor-pointer"
-          >
-            <span>Details</span>
+            <span>Open Security Lab</span>
             <ArrowRight className="w-3 h-3" />
           </button>
         </div>

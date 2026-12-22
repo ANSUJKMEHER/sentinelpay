@@ -1,100 +1,179 @@
 import React from 'react';
 import {
-  Cpu,
-  LayoutDashboard,
-  Receipt,
+  ArrowLeftRight,
+  CheckSquare,
+  FileText,
+  Home,
+  Lock,
   Scale,
   Shield,
-  ShieldAlert,
-  ShieldCheck,
-  UserCheck,
+  Sliders,
 } from 'lucide-react';
 
 interface SidebarDockProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  disputesCount?: number;
   pendingApprovalsCount?: number;
+  txCount?: number;
   systemHealthy?: boolean;
+  currentRole: string;
+  onPersonaChange: (username: string) => void;
 }
 
 export const SidebarDock: React.FC<SidebarDockProps> = ({
   activeTab,
   setActiveTab,
+  disputesCount = 0,
   pendingApprovalsCount = 0,
+  txCount = 0,
   systemHealthy = true,
+  currentRole,
+  onPersonaChange,
 }) => {
   const navItems = [
-    { id: 'overview', label: 'Operations Cockpit', icon: LayoutDashboard },
-    { id: 'disputes', label: 'Disputes & Claims', icon: Scale },
+    { id: 'overview', label: 'Overview', icon: Home },
+    {
+      id: 'disputes',
+      label: 'Disputes',
+      icon: Scale,
+      count: disputesCount > 0 ? disputesCount : undefined,
+    },
     {
       id: 'approvals',
-      label: 'Human Approval Queue',
-      icon: UserCheck,
+      label: 'Approvals',
+      icon: CheckSquare,
       badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
     },
-    { id: 'transactions', label: 'Transactions Ledger', icon: Receipt },
-    { id: 'audit', label: 'Cryptographic Ledger', icon: ShieldCheck },
-    { id: 'policy', label: 'Deterministic Policies', icon: Cpu },
-    { id: 'security', label: 'Adversarial Shield', icon: ShieldAlert },
+    {
+      id: 'transactions',
+      label: 'Transactions',
+      icon: ArrowLeftRight,
+      count: txCount > 0 ? txCount : undefined,
+    },
+  ];
+
+  const governanceItems = [
+    { id: 'audit', label: 'Audit Ledger', icon: FileText },
+    { id: 'policy', label: 'Policy Rules', icon: Sliders },
+    { id: 'security', label: 'Security Checks', icon: Lock },
   ];
 
   return (
-    <aside className="w-14 h-screen sticky top-0 bg-white border-r border-slate-200 flex flex-col justify-between items-center py-4 z-40 flex-shrink-0">
-      {/* Brand Icon */}
-      <div className="flex flex-col items-center space-y-3">
-        <button
-          onClick={() => setActiveTab('overview')}
-          title="SentinelPay Platform"
-          className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-white hover:bg-slate-800 transition-colors cursor-pointer shadow-sm"
-        >
-          <Shield className="w-4 h-4 text-white" />
-        </button>
+    <aside className="w-60 h-screen sticky top-0 bg-white border-r border-[#e3e8ee] flex flex-col justify-between z-40 flex-shrink-0 hidden md:flex">
+      <div>
+        {/* Brand Header */}
+        <div className="h-14 px-4 border-b border-[#e3e8ee] flex items-center justify-between">
+          <button
+            onClick={() => setActiveTab('overview')}
+            className="flex items-center space-x-2.5 text-left cursor-pointer group"
+          >
+            <div className="w-7 h-7 rounded-md bg-[#0a2540] flex items-center justify-center text-white">
+              <Shield className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <span className="text-sm font-semibold tracking-tight text-[#0a2540] block leading-none">
+                SentinelPay
+              </span>
+              <span className="text-[11px] text-[#697386] block mt-0.5">
+                Dispute Operations
+              </span>
+            </div>
+          </button>
+        </div>
 
-        <div className="w-6 h-[1px] bg-slate-200" />
-
-        {/* Navigation Items */}
-        <nav className="flex flex-col space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-
-            return (
-              <div key={item.id} className="relative group flex items-center justify-center">
-                <button
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors relative cursor-pointer ${
-                    isActive
-                      ? 'bg-slate-100 text-slate-900 border border-slate-200 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-slate-900' : 'text-slate-500'}`} />
-
-                  {/* Optional Counter Badge */}
-                  {item.badge !== undefined && (
-                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center font-mono shadow-sm">
-                      {item.badge}
+        {/* Navigation Groups */}
+        <div className="px-3 py-4 space-y-6">
+          <div>
+            <div className="px-2.5 mb-1.5 text-[11px] font-medium text-[#697386] uppercase tracking-wider">
+              Operations
+            </div>
+            <nav className="space-y-0.5">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full px-2.5 py-2 rounded-md text-[13px] font-medium flex items-center justify-between transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#f1f5f9] text-[#0a2540]'
+                        : 'text-[#425466] hover:text-[#0a2540] hover:bg-[#f6f8fa]'
+                    }`}
+                  >
+                    <span className="flex items-center space-x-2.5">
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-[#2563eb]' : 'text-[#697386]'}`} />
+                      <span>{item.label}</span>
                     </span>
-                  )}
-                </button>
+                    {item.badge !== undefined && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-mono font-medium">
+                        {item.badge}
+                      </span>
+                    )}
+                    {item.count !== undefined && item.badge === undefined && (
+                      <span className="text-[11px] font-mono text-[#697386]">{item.count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-                {/* Tooltip */}
-                <div className="absolute left-14 px-2 py-1 rounded-md bg-slate-900 border border-slate-800 text-[11px] font-sans text-white whitespace-nowrap shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                  {item.label}
-                </div>
-              </div>
-            );
-          })}
-        </nav>
+          <div>
+            <div className="px-2.5 mb-1.5 text-[11px] font-medium text-[#697386] uppercase tracking-wider">
+              Governance
+            </div>
+            <nav className="space-y-0.5">
+              {governanceItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full px-2.5 py-2 rounded-md text-[13px] font-medium flex items-center space-x-2.5 transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#f1f5f9] text-[#0a2540]'
+                        : 'text-[#425466] hover:text-[#0a2540] hover:bg-[#f6f8fa]'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-[#2563eb]' : 'text-[#697386]'}`} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
       </div>
 
-      {/* Bottom Health Pulse */}
-      <div className="flex flex-col items-center">
-        <div
-          title={systemHealthy ? 'All Systems Healthy' : 'System Degraded / Offline'}
-          className="w-7 h-7 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 transition-colors"
-        >
-          <span className={`w-2 h-2 rounded-full ${systemHealthy ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+      {/* Bottom Operator & Status Footer */}
+      <div className="p-3 border-t border-[#e3e8ee] space-y-2.5 bg-[#fafbfc]">
+        <div>
+          <label className="block text-[11px] font-medium text-[#697386] mb-1">
+            Active Role
+          </label>
+          <select
+            className="w-full bg-white border border-[#e3e8ee] rounded-md px-2.5 py-1.5 text-xs font-medium text-[#0a2540] focus:outline-none focus:border-[#2563eb] cursor-pointer"
+            value={currentRole}
+            onChange={(e) => onPersonaChange(e.target.value)}
+          >
+            <option value="ops_analyst">Ops Analyst</option>
+            <option value="risk_lead">Risk Lead (Approver)</option>
+            <option value="merchant_apex">Merchant: Apex Cloud</option>
+            <option value="merchant_quickbite">Merchant: QuickBite</option>
+            <option value="admin">FinOps Admin</option>
+            <option value="auditor">Auditor (Read-Only)</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] text-[#425466] pt-1">
+          <span className="flex items-center space-x-1.5">
+            <span className={`w-2 h-2 rounded-full ${systemHealthy ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+            <span>{systemHealthy ? 'Ledger & API Online' : 'Service Degraded'}</span>
+          </span>
+          <span className="font-mono text-[10px] text-[#697386]">v1.0</span>
         </div>
       </div>
     </aside>

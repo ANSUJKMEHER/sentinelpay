@@ -7,35 +7,10 @@ interface PolicyRulesTabProps {
   onRefresh: () => void;
 }
 
-export const PolicyRulesTab: React.FC<PolicyRulesTabProps> = ({ rules, onRefresh }) => {
+export const PolicyRulesTab: React.FC<PolicyRulesTabProps> = ({ rules }) => {
   return (
-    <div className="space-y-6 py-6 pb-28">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight font-sans">
-              Deterministic Policy Rules
-            </h2>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              FAIL-CLOSED ARMED
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5 font-normal">
-            Strict mathematical constraints evaluated in pure Python. Signed single-use tokens authorize MCP execution.
-          </p>
-        </div>
-
-        <button
-          onClick={onRefresh}
-          className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-900 text-xs cursor-pointer transition-colors self-start sm:self-auto shadow-sm"
-          title="Refresh Rules"
-        >
-          <RotateCw className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Rules Bento Grid */}
+    <div className="space-y-5 py-6">
+      {/* Rules Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {rules.map((rule) => (
           <div

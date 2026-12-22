@@ -34,42 +34,22 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
   const totalRefunded = transactions.reduce((acc, t) => acc + (t.refunded_amount || 0), 0);
 
   return (
-    <div className="space-y-6 py-6 pb-28">
-      {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight font-sans">
-              Financial Transactions Ledger
-            </h2>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
-              {transactions.length} SETTLED
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5 font-normal">
-            Real-time ledger with automated PII masking, idempotent settlement, and eligible refund balance tracking.
-          </p>
+    <div className="space-y-5 py-6">
+      {/* Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-[#697386] absolute left-3 top-2.5 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search by transaction ID, customer, or merchant..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="bg-white border border-[#e3e8ee] rounded-md pl-8 pr-3 py-1.5 text-xs text-[#0a2540] placeholder-[#697386] focus:outline-none focus:border-[#2563eb] w-72 font-sans"
+          />
         </div>
-
-        <div className="flex items-center space-x-2.5">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by ID, customer, merchant..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 w-64 font-sans shadow-sm"
-            />
-          </div>
-          <button
-            onClick={onRefresh}
-            className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-slate-900 text-xs cursor-pointer transition-colors shadow-sm"
-            title="Refresh Transactions"
-          >
-            <RotateCw className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <span className="text-xs text-[#697386] font-mono">
+          Showing {filtered.length} of {transactions.length} transactions
+        </span>
       </div>
 
       {/* Quick Financial Summary */}

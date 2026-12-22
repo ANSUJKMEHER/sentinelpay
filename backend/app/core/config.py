@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
+    ENABLE_DEMO_AUTH: bool = True
+    DEMO_USER_PASSWORD: str = "demo_password"
 
     # Security & JWT Auth
     SECRET_KEY: str = "sentinelpay_super_secure_enterprise_dev_secret_key_32bytes_min!"

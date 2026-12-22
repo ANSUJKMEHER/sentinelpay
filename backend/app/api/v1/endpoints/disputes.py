@@ -44,6 +44,7 @@ class DisputeResponse(BaseModel):
     merchant_id: str
     dispute_type: str
     disputed_amount: float
+    claim_reason: Optional[str] = None
     status: str
     current_stage: str
     ai_confidence: Optional[float] = None
@@ -116,9 +117,10 @@ async def create_dispute(
         merchant_id=tx.merchant_id,
         dispute_type=req.dispute_type,
         disputed_amount=round(req.disputed_amount, 2),
+        claim_reason=sanitized_reason,
         status="INTAKE",
         current_stage="INTAKE",
-        policy_reason=f"Claim filed: {sanitized_reason[:150]}",
+        policy_reason=None,
         human_required=False,
     )
     session.add(dispute)
@@ -131,6 +133,7 @@ async def create_dispute(
         merchant_id=dispute.merchant_id,
         dispute_type=dispute.dispute_type,
         disputed_amount=dispute.disputed_amount,
+        claim_reason=dispute.claim_reason,
         status=dispute.status,
         current_stage=dispute.current_stage,
         ai_confidence=dispute.ai_confidence,
@@ -175,6 +178,7 @@ async def list_disputes(
             merchant_id=d.merchant_id,
             dispute_type=d.dispute_type,
             disputed_amount=d.disputed_amount,
+            claim_reason=d.claim_reason,
             status=d.status,
             current_stage=d.current_stage,
             ai_confidence=d.ai_confidence,
@@ -215,6 +219,7 @@ async def get_dispute(
         "merchant_id": dispute.merchant_id,
         "dispute_type": dispute.dispute_type,
         "disputed_amount": dispute.disputed_amount,
+        "claim_reason": dispute.claim_reason,
         "status": dispute.status,
         "current_stage": dispute.current_stage,
         "ai_confidence": dispute.ai_confidence,
@@ -276,7 +281,7 @@ async def trigger_agent_investigation(
         customer_id=acc.customer_id,
         dispute_type=disp.dispute_type,
         disputed_amount=disp.disputed_amount,
-        claim_reason=disp.policy_reason or "Customer disputed transaction",
+        claim_reason=disp.claim_reason or "Customer disputed transaction",
         idempotency_key=idempotency_key,
     )
 

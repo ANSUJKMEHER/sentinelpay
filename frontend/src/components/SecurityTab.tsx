@@ -65,21 +65,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onNotify }) => {
   };
 
   return (
-    <div className="space-y-6 py-6 pb-28">
-      <div>
-        <div className="flex items-center space-x-2">
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight font-sans">
-            Security &amp; Adversarial Shield
-          </h2>
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-rose-50 text-rose-700 border border-rose-200">
-            DEFENSE-IN-DEPTH
-          </span>
-        </div>
-        <p className="text-xs text-slate-500 mt-0.5 font-normal">
-          Live backend prompt-injection defense with NFKD + Cyrillic/Greek homoglyph canonicalization, Luhn PII tokenization, and fail-closed policy gating.
-        </p>
-      </div>
-
+    <div className="space-y-5 py-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Testbed 1: Prompt Injection Shield */}
         <div className="bg-white border border-slate-200/90 hover:border-slate-300 shadow-sm rounded-xl p-5 space-y-3.5 transition-colors">
@@ -175,7 +161,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onNotify }) => {
             <button
               onClick={runBackendInjectionScan}
               disabled={scanningInjection}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors shadow-sm"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md bg-[#0a2540] text-white hover:bg-[#1a3a5c] disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors"
             >
               <Play className="w-3 h-3 fill-white" />
               <span>{scanningInjection ? 'Scanning...' : 'Scan Prompt Injection'}</span>
@@ -246,7 +232,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ onNotify }) => {
           <button
             onClick={runBackendPIIScrub}
             disabled={scrubbingPii}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors shadow-sm"
+            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md bg-[#0a2540] text-white hover:bg-[#1a3a5c] disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors"
           >
             <Play className="w-3 h-3 fill-white" />
             <span>{scrubbingPii ? 'Redacting...' : 'Redact Financial PII'}</span>

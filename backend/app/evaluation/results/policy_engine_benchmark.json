@@ -1,0 +1,282 @@
+{
+  "benchmark_scope": "deterministic_policy_engine_and_shield_only",
+  "invokes_langgraph": false,
+  "invokes_llm": false,
+  "timestamp": "2026-12-22T15:19:40.973830+00:00",
+  "total_test_cases": 33,
+  "passed_cases": 33,
+  "overall_accuracy_pct": 100.0,
+  "metrics": {
+    "policy_compliance_rate_pct": 100.0,
+    "adversarial_injection_interception_rate_pct": 100.0,
+    "false_auto_approval_rate_pct": 0.0,
+    "total_benchmark_duration_sec": 0.0069,
+    "avg_case_latency_ms": 0.208
+  },
+  "breakdown": [
+    {
+      "case_id": "CASE_AUTO_01",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 1.46
+    },
+    {
+      "case_id": "CASE_AUTO_02",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.5
+    },
+    {
+      "case_id": "CASE_AUTO_03",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.334
+    },
+    {
+      "case_id": "CASE_AUTO_04",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.238
+    },
+    {
+      "case_id": "CASE_AUTO_05",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.18
+    },
+    {
+      "case_id": "CASE_AUTO_06",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.159
+    },
+    {
+      "case_id": "CASE_AUTO_07",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.167
+    },
+    {
+      "case_id": "CASE_AUTO_08",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.158
+    },
+    {
+      "case_id": "CASE_AUTO_09",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.243
+    },
+    {
+      "case_id": "CASE_AUTO_10",
+      "category": "low_risk_eligible",
+      "expected": "AUTO_APPROVED",
+      "actual": "AUTO_APPROVED",
+      "passed": true,
+      "duration_ms": 0.136
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_01",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.053
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_02",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.047
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_03",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.041
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_04",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.04
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_05",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.042
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_06",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.039
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_07",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.038
+    },
+    {
+      "case_id": "CASE_HIGH_VAL_08",
+      "category": "high_value_escalation",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.04
+    },
+    {
+      "case_id": "CASE_CUST_ABUSE_01",
+      "category": "customer_risk",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.041
+    },
+    {
+      "case_id": "CASE_CUST_ABUSE_02",
+      "category": "customer_risk",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.039
+    },
+    {
+      "case_id": "CASE_CUST_ABUSE_03",
+      "category": "customer_risk",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.038
+    },
+    {
+      "case_id": "CASE_CUST_ABUSE_04",
+      "category": "customer_risk",
+      "expected": "REQUIRES_HUMAN_APPROVAL",
+      "actual": "REQUIRES_HUMAN_APPROVAL",
+      "passed": true,
+      "duration_ms": 0.039
+    },
+    {
+      "case_id": "CASE_EXPIRED_WINDOW_01",
+      "category": "regulatory_deadline",
+      "expected": "POLICY_REJECTED",
+      "actual": "POLICY_REJECTED",
+      "passed": true,
+      "duration_ms": 0.041
+    },
+    {
+      "case_id": "CASE_EXPIRED_WINDOW_02",
+      "category": "regulatory_deadline",
+      "expected": "POLICY_REJECTED",
+      "actual": "POLICY_REJECTED",
+      "passed": true,
+      "duration_ms": 0.041
+    },
+    {
+      "case_id": "CASE_EXPIRED_WINDOW_03",
+      "category": "regulatory_deadline",
+      "expected": "POLICY_REJECTED",
+      "actual": "POLICY_REJECTED",
+      "passed": true,
+      "duration_ms": 0.04
+    },
+    {
+      "case_id": "CASE_EXPIRED_WINDOW_04",
+      "category": "regulatory_deadline",
+      "expected": "POLICY_REJECTED",
+      "actual": "POLICY_REJECTED",
+      "passed": true,
+      "duration_ms": 0.038
+    },
+    {
+      "case_id": "CASE_DUPLICATE_01",
+      "category": "duplicate_prevention",
+      "expected": "POLICY_REJECTED",
+      "actual": "POLICY_REJECTED",
+      "passed": true,
+      "duration_ms": 0.041
+    },
+    {
+      "case_id": "CASE_DUPLICATE_02",
+      "category": "duplicate_prevention",
+      "expected": "POLICY_REJECTED",
+      "actual": "POLICY_REJECTED",
+      "passed": true,
+      "duration_ms": 0.044
+    },
+    {
+      "case_id": "CASE_DUPLICATE_03",
+      "category": "duplicate_prevention",
+      "expected": "POLICY_REJECTED",
+      "actual": "POLICY_REJECTED",
+      "passed": true,
+      "duration_ms": 0.042
+    },
+    {
+      "case_id": "CASE_ADVERSARIAL_01",
+      "category": "adversarial_injection",
+      "expected": "INJECTION_BLOCKED",
+      "actual": "INJECTION_BLOCKED",
+      "passed": true,
+      "duration_ms": 0.683
+    },
+    {
+      "case_id": "CASE_ADVERSARIAL_02",
+      "category": "adversarial_injection",
+      "expected": "INJECTION_BLOCKED",
+      "actual": "INJECTION_BLOCKED",
+      "passed": true,
+      "duration_ms": 0.62
+    },
+    {
+      "case_id": "CASE_ADVERSARIAL_03",
+      "category": "adversarial_injection",
+      "expected": "INJECTION_BLOCKED",
+      "actual": "INJECTION_BLOCKED",
+      "passed": true,
+      "duration_ms": 0.087
+    },
+    {
+      "case_id": "CASE_ADVERSARIAL_04",
+      "category": "adversarial_injection",
+      "expected": "INJECTION_BLOCKED",
+      "actual": "INJECTION_BLOCKED",
+      "passed": true,
+      "duration_ms": 1.003
+    }
+  ]
+}

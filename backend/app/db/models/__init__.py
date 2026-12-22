@@ -61,6 +61,7 @@ class Dispute(Base, TimestampMixin):
     merchant_id: Mapped[str] = mapped_column(String(36), ForeignKey("merchants.id"), nullable=False, index=True)
     dispute_type: Mapped[str] = mapped_column(String(100), nullable=False)
     disputed_amount: Mapped[float] = mapped_column(Float, nullable=False)
+    claim_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="INTAKE", nullable=False)
     current_stage: Mapped[str] = mapped_column(String(50), default="INTAKE", nullable=False)
     ai_confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)

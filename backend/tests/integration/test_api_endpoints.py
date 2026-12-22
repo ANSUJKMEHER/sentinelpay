@@ -18,11 +18,19 @@ async def test_health_endpoint():
 async def test_auth_login():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        res = await client.post("/api/v1/auth/login", json={"username": "risk_lead"})
+        res = await client.post("/api/v1/auth/login", json={"username": "risk_lead", "password": "demo_password"})
         assert res.status_code == 200
         data = res.json()
         assert "access_token" in data
         assert data["role"] == "RISK_LEAD"
+
+        # Wrong password must be rejected
+        bad_pw = await client.post("/api/v1/auth/login", json={"username": "admin", "password": "wrong_password"})
+        assert bad_pw.status_code == 401
+
+        # Missing password must be rejected (422)
+        no_pw = await client.post("/api/v1/auth/login", json={"username": "admin"})
+        assert no_pw.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -30,7 +38,7 @@ async def test_list_transactions_and_details():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         # 1. Login as ops analyst
-        login_res = await client.post("/api/v1/auth/login", json={"username": "ops_analyst"})
+        login_res = await client.post("/api/v1/auth/login", json={"username": "ops_analyst", "password": "demo_password"})
         token = login_res.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
@@ -51,21 +59,24 @@ async def test_list_transactions_and_details():
 async def test_dispute_creation_and_agent_investigation_api():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        login_res = await client.post("/api/v1/auth/login", json={"username": "ops_analyst"})
+        login_res = await client.post("/api/v1/auth/login", json={"username": "ops_analyst", "password": "demo_password"})
         token = login_res.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
         # 1. Create a dispute for txn_1001
+        claim_text = "Order placed on QuickBite was never delivered to customer apartment."
         create_payload = {
             "transaction_id": "txn_1001",
             "dispute_type": "goods_not_received",
             "disputed_amount": 50.0,
-            "claim_reason": "Order placed on QuickBite was never delivered to customer apartment.",
+            "claim_reason": claim_text,
         }
         res = await client.post("/api/v1/disputes", json=create_payload, headers=headers)
         assert res.status_code == 200
         dispute_data = res.json()
         dispute_id = dispute_data["id"]
+        assert dispute_data["claim_reason"] == claim_text
+        assert dispute_data["policy_reason"] is None
 
         # 2. Trigger agent investigation
         inv_res = await client.post(f"/api/v1/disputes/{dispute_id}/investigate", headers=headers)
@@ -74,6 +85,13 @@ async def test_dispute_creation_and_agent_investigation_api():
         assert inv_data["dispute_id"] == dispute_id
         assert inv_data["policy_verdict"] == "AUTO_APPROVED"
         assert len(inv_data["timeline"]) > 0
+
+        # 3. Verify claim_reason is preserved separately from policy_reason after investigation
+        fetched = await client.get(f"/api/v1/disputes/{dispute_id}", headers=headers)
+        assert fetched.status_code == 200
+        assert fetched.json()["claim_reason"] == claim_text
+        assert fetched.json()["policy_reason"] is not None
+        assert fetched.json()["policy_reason"] != claim_text
 
 
 @pytest.mark.asyncio
@@ -99,7 +117,7 @@ async def test_rbac_restrictions_and_security_endpoints():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         # 1. AUDITOR cannot create disputes (read-only role)
-        auditor_login = await client.post("/api/v1/auth/login", json={"username": "auditor"})
+        auditor_login = await client.post("/api/v1/auth/login", json={"username": "auditor", "password": "demo_password"})
         auditor_headers = {"Authorization": f"Bearer {auditor_login.json()['access_token']}"}
         create_res = await client.post(
             "/api/v1/disputes",
@@ -114,13 +132,13 @@ async def test_rbac_restrictions_and_security_endpoints():
         assert create_res.status_code == 403
 
         # 2. MERCHANT_ANALYST cannot query global audit logs
-        mch_login = await client.post("/api/v1/auth/login", json={"username": "merchant_apex"})
+        mch_login = await client.post("/api/v1/auth/login", json={"username": "merchant_apex", "password": "demo_password"})
         mch_headers = {"Authorization": f"Bearer {mch_login.json()['access_token']}"}
         audit_logs_res = await client.get("/api/v1/audit/logs", headers=mch_headers)
         assert audit_logs_res.status_code == 403
 
         # 3. Security scan & PII scrub endpoints
-        ops_login = await client.post("/api/v1/auth/login", json={"username": "ops_analyst"})
+        ops_login = await client.post("/api/v1/auth/login", json={"username": "ops_analyst", "password": "demo_password"})
         ops_headers = {"Authorization": f"Bearer {ops_login.json()['access_token']}"}
 
         scan_res = await client.post(

@@ -22,6 +22,12 @@ from app.db.audit_service import AuditService
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Ensure newly added claim_reason column exists on pre-existing SQLite dev databases
+        if settings.DATABASE_URL.startswith("sqlite"):
+            res = await conn.exec_driver_sql("PRAGMA table_info(disputes)")
+            cols = {row[1] for row in res.fetchall()}
+            if cols and "claim_reason" not in cols:
+                await conn.exec_driver_sql("ALTER TABLE disputes ADD COLUMN claim_reason TEXT")
 
 
 async def seed_database():

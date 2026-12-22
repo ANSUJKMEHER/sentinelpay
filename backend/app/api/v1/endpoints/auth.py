@@ -3,7 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from app.api.deps import get_current_actor
-from app.core.security import create_access_token
+from app.core.config import settings
+from app.core.security import create_access_token, get_password_hash, verify_password
 from app.security.rbac import AuthenticatedActor, UserRole
 
 router = APIRouter()
@@ -11,7 +12,7 @@ router = APIRouter()
 
 class LoginRequest(BaseModel):
     username: str
-    password: Optional[str] = "demo_password"
+    password: str
 
 
 class LoginResponse(BaseModel):
@@ -63,13 +64,29 @@ PRECONFIGURED_DEMO_USERS = {
 }
 
 
+_DEMO_PASSWORD_HASH = get_password_hash(settings.DEMO_USER_PASSWORD)
+
+
 @router.post("/login", response_model=LoginResponse)
 async def login(req: LoginRequest):
+    if settings.ENVIRONMENT.lower() == "production" and not settings.ENABLE_DEMO_AUTH:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo persona authentication is disabled in production.",
+        )
+
     user_data = PRECONFIGURED_DEMO_USERS.get(req.username.lower())
     if not user_data:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"User '{req.username}' not recognized. Available demo personas: {list(PRECONFIGURED_DEMO_USERS.keys())}",
+            detail="Invalid username or password.",
+        )
+
+    expected_hash = user_data.get("password_hash", _DEMO_PASSWORD_HASH)
+    if not req.password or not verify_password(req.password, expected_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password.",
         )
 
     token = create_access_token(
